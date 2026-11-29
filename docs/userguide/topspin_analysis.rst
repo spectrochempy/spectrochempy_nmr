@@ -120,7 +120,23 @@ PULSAR fit: start with the separate synthetic demonstration
 
 Do not fit the supplied model to a liquid-state proton spectrum. In particular,
 the installed Cyclosporine example tests connection and reading, **not** a
-solid quadrupolar model. A deliberately separate synthetic demonstration runs::
+solid quadrupolar model.
+
+Solid-state examples do exist: the public RbNO₃/15 STMAS guide uses a
+two-dimensional ⁸⁷Rb States acquisition (spin 3/2), and RbNO₃/206 is a
+three-dimensional Multiplex-MQMAS acquisition. We verified RbNO₃/15 through
+the public reader: the selected States data have 55 indirect increments and
+1024 direct complex points; the documented STMAS processing produces a
+512-by-1024 plane. The local RbNO₃ copies used for that check are authorized
+CC BY 4.0 examples; they were unchanged by reading and processing.
+
+These are valuable quadrupolar examples, but not saved processed 1D
+``1r`` inputs for this first workflow. The supplied fit configuration is
+specifically ²⁷Al, spin 5/2, and the reader rejects the RbNO₃/206 3D input.
+Extracting an F2 row from RbNO₃/15 and fitting it would require separate
+qualification of the STMAS transfer/phase, row selection, direct-dimension
+line shape, ⁸⁷Rb parameters and intensity scale. No such experimental fit is
+claimed here. A deliberately separate synthetic demonstration runs::
 
     xpy3 scp_nmr.py --demo --settings /analysis/central_transition.json --output /analysis/demo-001
 
