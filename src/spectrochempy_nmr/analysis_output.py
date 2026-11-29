@@ -52,6 +52,7 @@ def write_results(directory, observed, provenance, settings=None, fit=None):
                 "analysis_output.py",
                 "topspin.py",
                 "topspin_analysis.py",
+                "topspin_writer.py",
             )
         },
         "coordinate_unit": str(observed.x.units),

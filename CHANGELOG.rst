@@ -9,8 +9,10 @@ Unreleased
 
 * Add an optional TopSpin ``xpy3`` workflow for saved processed 1D spectra,
   including a bounded PULSAR central-transition fit, strict JSON provenance,
-  CSV residuals and a nonblocking plot. Bruker SDK imports remain optional;
-  synthetic fit validation is separate from the native TopSpin read check.
+  CSV residuals and a nonblocking plot. Bruker SDK imports remain optional.
+  Add an opt-in finite-pulse, MAS-sideband, broadened and seeded-noise synthetic
+  example that writes a new TopSpin 1D processed dataset through the Bruker SDK
+  and verifies both reader round-trips; it never changes the selected experiment.
   (`#202 <https://github.com/spectrochempy/spectrochempy_nmr/pull/202>`_)
 
 * With the matching development Core, automatic import assembly checks known

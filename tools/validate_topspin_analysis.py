@@ -34,6 +34,11 @@ def main():
     parser.add_argument(
         "--evidence", type=Path, required=True, help="New persistent output directory"
     )
+    parser.add_argument(
+        "--write-topspin",
+        action="store_true",
+        help="Explicitly create a new synthetic TopSpin dataset and verify its reread",
+    )
     args = parser.parse_args()
     if not args.run:
         parser.error("Live test requires --run")
@@ -62,10 +67,20 @@ def main():
         "    with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):\n"
         f"        runpy.run_path({str(checkout / 'examples/topspin/scp_nmr.py')!r}, run_name='__main__')\n"
     )
-    commands = [
-        f"xpy3 {wrapper} --current --output {root / 'read'}",
-        f"xpy3 {wrapper} --demo --settings {checkout / 'examples/topspin/central_transition.json'} --output {root / 'synthetic'}",
-    ]
+    commands = [f"xpy3 {wrapper} --current --output {root / 'read'}"]
+    demo = (
+        f"xpy3 {wrapper} --demo --settings "
+        f"{checkout / 'examples/topspin/central_transition_finite_pulse.json'} "
+        f"--output {root / 'synthetic'}"
+    )
+    if args.write_topspin:
+        topspin_root = root / "topspin-data"
+        topspin_root.mkdir()
+        demo += (
+            f" --write-topspin --topspin-root {topspin_root}"
+            " --topspin-name PULSAR_FinitePulse_27Al"
+        )
+    commands.append(demo)
     # Jython is used ONLY to save/temporarily change/restore the xpy3 config.
     # The analysis itself runs in external CPython through native xpy3.
     launcher = root / "launch.py"
@@ -120,13 +135,56 @@ def main():
         report[k] for k in ("selection_restored", "source_unchanged", "copy_unchanged")
     )
     assert json.loads((root / "launcher.json").read_text())["restored"]
+    import numpy as np
+
     assert json.loads((root / "synthetic/report.json").read_text())["diagnostics"][
         "success"
     ]
+    synthetic_report = json.loads((root / "synthetic/report.json").read_text())
+    if args.write_topspin:
+        export = synthetic_report["provenance"]["topspin_export"]
+        dataset = Path(export["dataset"])
+        assert (dataset / "1r").is_file()
+        assert (dataset / "procs").is_file()
+        assert export["roundtrip"].startswith("scp.nmr.read")
+        before_output_read = hashes(dataset.parent.parent)
+        topspin_dataset = top.getDataProvider().getNMRData(str(dataset))
+        if topspin_dataset is None:
+            raise RuntimeError(
+                "TopSpin data provider cannot reopen the synthetic dataset"
+            )
+        info = topspin_dataset.getInfo()
+        if info["proc_data_dimension"] != 1:
+            raise RuntimeError(
+                "TopSpin data provider did not recognize 1D processed data"
+            )
+        if info["acquisition_nuclei"].get("direction1") != "27Al":
+            raise RuntimeError(
+                "TopSpin data provider reports the wrong synthetic nucleus"
+            )
+        from bruker.data.nmr import DATA_POINTS, PROCDATA
+
+        points = topspin_dataset.getSpecDataPoints(component=PROCDATA)[DATA_POINTS]
+        point_array = np.asarray(points, dtype=float)
+        if len(point_array) != export["points"] or not np.isfinite(point_array).all():
+            raise RuntimeError("TopSpin API reread returned invalid synthetic points")
+        after_output_read = hashes(dataset.parent.parent)
+        if before_output_read != after_output_read:
+            raise RuntimeError("TopSpin API reread modified its synthetic dataset")
+        report["topspin_synthetic_export"] = {
+            **export,
+            "api_reread": {
+                "processed_dimension": info["proc_data_dimension"],
+                "nucleus": info["acquisition_nuclei"].get("direction1"),
+                "spectrometer_frequency_mhz": info["spectrometer_frequency"],
+                "points": len(point_array),
+                "files_unchanged": True,
+            },
+            "dataset_sha256": after_output_read,
+        }
+
     # Independent file oracle: no plugin/nmrglue calls. Supported native check
     # is int32 Bruker pdata, NC_proc scaling, acquisition RG division.
-    import numpy as np
-
     def par(path, key):
         match = re.search(
             r"^##\$" + re.escape(key) + r"=\s*([^\n]+)", path.read_text(), re.MULTILINE

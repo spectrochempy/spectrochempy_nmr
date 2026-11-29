@@ -23,19 +23,39 @@ def main(argv=None):
     parser.add_argument(
         "--output", required=True, help="New directory outside source experiment"
     )
+    parser.add_argument(
+        "--topspin-root",
+        help="Existing TopSpin data root for a new synthetic dataset (demo only)",
+    )
+    parser.add_argument(
+        "--topspin-name", help="New TopSpin dataset name, required with --topspin-root"
+    )
+    parser.add_argument(
+        "--write-topspin",
+        action="store_true",
+        help="Create and verify a new processed TopSpin dataset from --demo",
+    )
     args = parser.parse_args(argv)
     if args.demo and not args.settings:
         parser.error("--demo requires --settings")
+    if args.write_topspin and not (
+        args.demo and args.topspin_root and args.topspin_name
+    ):
+        parser.error(
+            "--write-topspin requires --demo, --topspin-root and --topspin-name"
+        )
+    if not args.write_topspin and (args.topspin_root or args.topspin_name):
+        parser.error("Use --topspin-root and --topspin-name only with --write-topspin")
     try:
         import matplotlib
 
         matplotlib.use("Agg")
         from spectrochempy_nmr.analysis_output import prepare_output, write_results
         from spectrochempy_nmr.pulsar_fit import (
-            central_model,
             fit_central_transition,
             frequency_offsets,
             read_saved_1d,
+            synthesize_observation,
             validate_settings,
         )
 
@@ -48,24 +68,11 @@ def main(argv=None):
             from spectrochempy_nmr.topspin import current_dataset
 
             pdata, version = current_dataset()
+        synthetic_topspin_spectrum = None
         if args.demo:
-            import numpy as np
-            import spectrochempy as scp
-
-            step = settings["spectral_width_hz"] / (settings["points"] - 1)
-            axis = scp.Coord(
-                -settings["spectral_width_hz"] / 2
-                + (np.arange(settings["points"]) + 0.5) * step,
-                units="Hz",
-            )
             truth = {"ampl": 1.2, "cq": 2.6e6, "eta": 0.55, "shift": 725, "fwhm": 115}
-            observed = scp.NDDataset(
-                central_model(settings)(axis, **truth), coordset=[axis]
-            )
-            provenance = {
-                "kind": "same-model synthetic recovery, not experimental",
-                "truth": truth,
-            }
+            observed, provenance = synthesize_observation(settings, truth)
+            synthetic_topspin_spectrum = observed
         else:
             observed, provenance = read_saved_1d(pdata)
             provenance["topspin_version"] = version
@@ -86,8 +93,23 @@ def main(argv=None):
         fit = None
         if settings is not None:
             observed, fit = fit_central_transition(observed, settings)
+        if args.write_topspin:
+            if fit is not None and not fit.result.diagnostics.get("success", False):
+                raise RuntimeError(
+                    "Refusing to write a synthetic dataset after a failed fit"
+                )
+            from spectrochempy_nmr.topspin_writer import write_processed_synthetic
+
+            provenance["topspin_export"] = write_processed_synthetic(
+                synthetic_topspin_spectrum,
+                root=args.topspin_root,
+                name=args.topspin_name,
+                settings=settings,
+            )
         report = write_results(directory, observed, provenance, settings, fit)
         print(f"Results: {directory / 'report.json'}")
+        if "topspin_export" in provenance:
+            print(f"TopSpin dataset: {provenance['topspin_export']['dataset']}")
         if fit is not None:
             print(fit.script)
             if (

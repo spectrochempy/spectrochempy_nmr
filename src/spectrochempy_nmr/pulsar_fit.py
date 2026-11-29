@@ -45,7 +45,7 @@ def validate_settings(settings):
         "parameters",
         "max_iter",
     }
-    if set(settings) != required:
+    if not required <= set(settings) or set(settings) - required - {"pulse", "noise"}:
         raise ValueError(f"Settings keys must be exactly {sorted(required)}")
     if settings["nucleus"] != "27Al" or finite(settings["spin"]) != 2.5:
         raise ValueError("This example supports only 27Al, spin 5/2")
@@ -88,6 +88,35 @@ def validate_settings(settings):
             raise ValueError("Gaussian FWHM must be positive")
     if not any(len(v) == 3 for v in parameters.values()):
         raise ValueError("At least one parameter must be free")
+    pulse = settings.get("pulse")
+    if pulse is not None:
+        pulse_keys = {
+            "duration_s",
+            "rf_hz",
+            "phase_deg",
+            "receiver_phase_deg",
+            "max_rf_step_s",
+        }
+        if not isinstance(pulse, dict) or set(pulse) != pulse_keys:
+            raise ValueError(f"pulse keys must be exactly {sorted(pulse_keys)}")
+        for key in pulse_keys:
+            finite(pulse[key])
+        if pulse["duration_s"] <= 0 or pulse["rf_hz"] <= 0:
+            raise ValueError("Finite pulse duration and RF amplitude must be positive")
+        if pulse["max_rf_step_s"] <= 0:
+            raise ValueError("pulse.max_rf_step_s must be positive")
+    noise = settings.get("noise")
+    if noise is not None:
+        if not isinstance(noise, dict) or set(noise) != {"sigma_fraction", "seed"}:
+            raise ValueError("noise keys must be sigma_fraction and seed")
+        if finite(noise["sigma_fraction"]) < 0:
+            raise ValueError("noise.sigma_fraction must be nonnegative")
+        if (
+            not isinstance(noise["seed"], int)
+            or isinstance(noise["seed"], bool)
+            or noise["seed"] < 0
+        ):
+            raise ValueError("noise.seed must be a nonnegative integer")
     return settings
 
 
@@ -156,11 +185,39 @@ def central_model(settings):
         )
     }
 
+    pulse = settings.get("pulse")
+    cached = {"key": None, "spectrum": None}
+
     def central_transition(x, ampl, cq, eta, shift, fwhm):
-        spectrum = pulsar.simulate_central_transition(
-            cq_hz=cq, eta=eta, shift_hz=0, **simulation
-        )
-        spectrum = pulsar.broaden(spectrum, gaussian_fwhm_hz=fwhm)
+        # Pulse propagation does not depend on amplitude, Gaussian broadening,
+        # or a uniform frequency translation. Cache the expensive powder/RF
+        # calculation while Optimize varies those parameters.
+        key = (float(cq), float(eta))
+        if cached["key"] != key:
+            if pulse is None:
+                base = pulsar.simulate_central_transition(
+                    cq_hz=cq, eta=eta, shift_hz=0, **simulation
+                )
+            else:
+                base = pulsar.simulate_pulse_sequence(
+                    [
+                        pulsar.Pulse(
+                            duration_s=pulse["duration_s"],
+                            rf_hz=pulse["rf_hz"],
+                            phase_deg=pulse["phase_deg"],
+                        )
+                    ],
+                    cq_hz=cq,
+                    eta=eta,
+                    shift_hz=0,
+                    transitions="central",
+                    receiver_phase_deg=pulse["receiver_phase_deg"],
+                    max_rf_step_s=pulse["max_rf_step_s"],
+                    **simulation,
+                ).real
+            cached["key"] = key
+            cached["spectrum"] = base
+        spectrum = pulsar.broaden(cached["spectrum"], gaussian_fwhm_hz=fwhm)
         # Apply the physical shift to coordinates, not to the deposition grid:
         # even the Cq=0 delta then has a differentiable fitted translation.
         axis = spectrum.x.data
@@ -175,6 +232,49 @@ def central_model(settings):
         return ampl * spectrum.interpolate(dim="x", coord=x, fill_value=0).data
 
     return central_transition
+
+
+def synthesize_observation(settings, truth):
+    """Create a reproducible PULSAR spectrum, optional finite RF pulse and noise."""
+    import spectrochempy as scp
+
+    validate_settings(settings)
+    if set(truth) != set(PARAMETER_UNITS):
+        raise ValueError(f"Synthetic truth must specify {sorted(PARAMETER_UNITS)}")
+    truth = {key: finite(value) for key, value in truth.items()}
+    step = settings["spectral_width_hz"] / (settings["points"] - 1)
+    axis = (
+        -settings["spectral_width_hz"] / 2
+        + (np.arange(settings["points"]) + 0.5) * step
+    )
+    observed = np.asarray(central_model(settings)(axis, **truth)).reshape(-1)
+    noise = settings.get("noise")
+    if noise is not None and noise["sigma_fraction"]:
+        sigma = noise["sigma_fraction"] * float(np.max(np.abs(observed)))
+        observed = observed + np.random.default_rng(noise["seed"]).normal(
+            0.0, sigma, observed.size
+        )
+    spectrum = scp.NDDataset(
+        observed,
+        coordset=[
+            scp.Coord(
+                axis,
+                units="Hz",
+                title="Synthetic frequency offset",
+                rounding=False,
+                sigdigits=12,
+            )
+        ],
+    )
+    return spectrum, {
+        "kind": "PULSAR synthetic observation; not experimental",
+        "truth": truth,
+        "pulse": settings.get("pulse"),
+        "noise": noise,
+        "noise_definition": "Gaussian sigma as a fraction of noiseless peak; seeded",
+        "spectral_width_hz": settings["spectral_width_hz"],
+        "points": settings["points"],
+    }
 
 
 def fit_central_transition(spectrum, settings):

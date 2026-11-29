@@ -16,11 +16,16 @@ from spectrochempy_nmr.pulsar_fit import (
     fit_central_transition,
     frequency_offsets,
     read_saved_1d,
+    synthesize_observation,
     validate_settings,
     validate_spectrum,
 )
 from spectrochempy_nmr.topspin import current_dataset
 from spectrochempy_nmr.topspin_analysis import main
+from spectrochempy_nmr.topspin_writer import (
+    _replace_jcamp_parameters,
+    write_processed_synthetic,
+)
 
 
 @pytest.fixture
@@ -53,6 +58,14 @@ def test_optional_import_without_sdk(monkeypatch):
 
     with pytest.raises(RuntimeError, match="optional Bruker"):
         current_dataset()
+
+    with pytest.raises(RuntimeError, match="optional Bruker"):
+        write_processed_synthetic(
+            scp.NDDataset(np.ones(16), coordset=[scp.Coord(np.arange(16), units="Hz")]),
+            root=Path("."),
+            name="synthetic",
+            settings={"invalid": True},
+        )
 
 
 @pytest.mark.parametrize("selection", [None, "", "/saved/pdata/1"])
@@ -116,6 +129,43 @@ def test_invalid_settings(settings, key, value):
 )
 def test_invalid_bounds(settings, name, value):
     settings["parameters"][name] = value
+    with pytest.raises(ValueError):
+        validate_settings(settings)
+
+
+def test_finite_pulse_and_seeded_noise_settings_are_valid():
+    settings = json.loads(
+        (
+            Path(__file__).parents[1]
+            / "examples/topspin/central_transition_finite_pulse.json"
+        ).read_text()
+    )
+    assert validate_settings(settings) is settings
+    assert settings["pulse"]["duration_s"] > 0
+    assert settings["pulse"]["rf_hz"] > 100000
+    assert settings["noise"]["sigma_fraction"] > 0
+
+
+@pytest.mark.parametrize(
+    ("section", "value"),
+    [
+        ("pulse", {"duration_s": -1}),
+        (
+            "pulse",
+            {
+                "duration_s": 1e-6,
+                "rf_hz": 0,
+                "phase_deg": 0,
+                "receiver_phase_deg": 0,
+                "max_rf_step_s": 1e-7,
+            },
+        ),
+        ("noise", {"sigma_fraction": -0.1, "seed": 1}),
+        ("noise", {"sigma_fraction": 0.01, "seed": True}),
+    ],
+)
+def test_invalid_simulation_options(settings, section, value):
+    settings[section] = value
     with pytest.raises(ValueError):
         validate_settings(settings)
 
@@ -275,6 +325,31 @@ def test_independent_gaussian_limit_fit(settings, tmp_path):
     assert report["statistical_uncertainties"] is None
 
 
+def test_finite_pulse_sidebands_seeded_noise_and_matching_fit(tmp_path):
+    settings = json.loads(
+        (
+            Path(__file__).parents[1]
+            / "examples/topspin/central_transition_finite_pulse.json"
+        ).read_text()
+    )
+    truth = {"ampl": 1.2, "cq": 2.6e6, "eta": 0.55, "shift": 725, "fwhm": 115}
+    observed, provenance = synthesize_observation(settings, truth)
+    repeated, _ = synthesize_observation(settings, truth)
+    np.testing.assert_array_equal(observed.data, repeated.data)
+    x, y = validate_spectrum(observed)
+    sideband = (x >= 4500) & (x <= 11500)
+    assert np.max(np.abs(y[sideband])) > 0.005 * np.max(np.abs(y))
+    assert provenance["pulse"]["rf_hz"] == 200000
+    assert provenance["noise"]["seed"] == 20261129
+
+    selected, fit = fit_central_transition(observed, settings)
+    report = write_results(tmp_path, selected, provenance, settings, fit)
+    assert report["diagnostics"]["success"]
+    assert report["optimized_parameters"]["shift"]["value"] == pytest.approx(725, abs=3)
+    assert report["optimized_parameters"]["fwhm"]["value"] == pytest.approx(115, abs=6)
+    assert report["statistical_uncertainties"] is None
+
+
 def test_same_model_recovery_is_labeled(settings, tmp_path):
     assert (
         main(
@@ -356,6 +431,23 @@ def test_invalid_cli(tmp_path):
         main(["--demo", "--output", str(tmp_path)])
     assert main(["--pdata", str(tmp_path), "--output", str(tmp_path / "out")]) == 1
     assert not (tmp_path / "out").exists()
+    with pytest.raises(SystemExit):
+        main(
+            [
+                "--demo",
+                "--settings",
+                str(
+                    Path(__file__).parents[1]
+                    / "examples/topspin/central_transition.json"
+                ),
+                "--topspin-root",
+                str(tmp_path),
+                "--topspin-name",
+                "demo",
+                "--output",
+                str(tmp_path / "out"),
+            ]
+        )
 
 
 def test_cli_warns_about_unqualified_stationarity(tmp_path, monkeypatch, capsys):
@@ -378,3 +470,66 @@ def test_cli_warns_about_unqualified_stationarity(tmp_path, monkeypatch, capsys)
         == 0
     )
     assert "did not establish physical stationarity" in capsys.readouterr().out
+
+
+def test_topspin_writer_refuses_existing_dataset_before_api_call(
+    tmp_path, settings, observation, monkeypatch
+):
+    root = tmp_path / "topspin-data"
+    root.mkdir()
+    (root / "existing").mkdir()
+    module = __import__("bruker.api.topspin", fromlist=["Topspin"])
+    monkeypatch.setattr(
+        module,
+        "Topspin",
+        lambda: pytest.fail("must reject the output collision before TopSpin"),
+    )
+    with pytest.raises(FileExistsError, match="Refusing to overwrite"):
+        write_processed_synthetic(
+            observation, root=root, name="existing", settings=settings
+        )
+
+
+def test_topspin_writer_refuses_selected_experiment_subpath(
+    tmp_path, settings, observation, monkeypatch
+):
+    observation.set_coordset(
+        x=scp.Coord(
+            np.linspace(-1000, 1000, observation.size),
+            units="Hz",
+            rounding=False,
+            sigdigits=12,
+            linearize_below=0,
+        )
+    )
+    source = tmp_path / "experiment/1/pdata/1"
+    root = source.parent.parent / "generated"
+    root.mkdir(parents=True)
+    provider = types.SimpleNamespace(
+        getCurrentDatasetIdentifier=lambda: str(source),
+        createNMRData=lambda *a, **k: pytest.fail(
+            "must not create data inside the selected experiment"
+        ),
+    )
+    top = types.SimpleNamespace(
+        getDataProvider=lambda: provider,
+        getDisplay=lambda: types.SimpleNamespace(show=lambda *a, **k: None),
+    )
+    module = __import__("bruker.api.topspin", fromlist=["Topspin"])
+    monkeypatch.setattr(module, "Topspin", lambda: top)
+    with pytest.raises(ValueError, match="separate from the selected experiment"):
+        write_processed_synthetic(
+            observation, root=root, name="synthetic", settings=settings
+        )
+
+
+def test_synthetic_jcamp_parameter_update_is_narrow_and_requires_one_field(tmp_path):
+    path = tmp_path / "procs"
+    path.write_text("##TITLE= fixture\n##$SF= 600\n##$NUC1= <1H>\n##END=\n")
+    _replace_jcamp_parameters(path, {"SF": 104.46851646, "NUC1": "<27Al>"})
+    assert path.read_text() == (
+        "##TITLE= fixture\n##$SF= 104.46851646\n##$NUC1= <27Al>\n##END=\n"
+    )
+    path.write_text("##$SF= 100\n##$SF= 200\n")
+    with pytest.raises(ValueError, match="exactly one"):
+        _replace_jcamp_parameters(path, {"SF": 104.46851646})

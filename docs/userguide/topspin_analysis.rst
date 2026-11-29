@@ -228,8 +228,62 @@ a nonconverged fit retains diagnostics but is not reported as successful.
 All plots are saved with a noninteractive backend. TopSpin's native xpy3 may
 show the printed summary in its text-output window; open the PNG in a normal
 image viewer afterwards. No automatic blocking plotting window is opened.
-Writing a calculated spectrum back into TopSpin is **not implemented** and
-the selected experiment is never overwritten.
+
+Opt-in finite-pulse TopSpin synthetic example
+---------------------------------------------
+
+PULSAR can generate the synthetic observation with an explicit finite RF
+pulse, Gaussian linewidth, MAS sidebands and seeded Gaussian noise. Its fitting
+model uses the **same finite-pulse PULSAR sequence**, while Cq/eta remain fixed
+and amplitude, shift and width are bounded. This is a reproducible software
+test, not experimental validation or a pulse-sequence calibration. The complete
+physical settings and noise seed are in:
+
+.. literalinclude:: ../../examples/topspin/central_transition_finite_pulse.json
+   :language: json
+
+The Bruker Python SDK exposes ``DataProvider.createNMRData()`` and a direct-I/O
+processed-data writer. The launcher creates the dataset and writes ``1r`` with
+that API::
+
+    from bruker.api.topspin import PROCDATA, Topspin
+
+    top = Topspin()
+    provider = top.getDataProvider()
+    target = provider.createNMRData(str(root), name, expno=1, procno=1)
+    direct = provider.getNMRData(target.getIdentifier(), directIO=True)
+    direct.setDataVector(PROCDATA, descending_spectrum)
+
+The helper then sets the synthetic axis/acquisition fields in the JCAMP
+parameter files of that **newly created** dataset and verifies it with the
+public reader. This is deliberately scoped to the fresh output path; it does
+not edit the selected or any pre-existing experiment. With TopSpin connected,
+make a new output root and run::
+
+    mkdir -p /analysis/topspin-synthetic
+    xpy3 scp_nmr.py --demo --settings /path/to/central_transition_finite_pulse.json --output /analysis/report-finite-001 --write-topspin --topspin-root /analysis/topspin-synthetic --topspin-name PULSAR27AlFinite001
+
+``--topspin-root`` must be an existing directory and ``--topspin-name`` a new
+dataset name. The command creates a **new** processed dataset at
+``/analysis/topspin-synthetic/PULSAR27AlFinite001/1/pdata/1/1r`` through the
+Bruker API, writes a strict report/CSV/PNG in the separate ``--output`` folder,
+then re-reads ``1r`` with ``proc_axis=True`` and checks the axis and scaled
+intensities. Bruker direct I/O stores int32 values with ``NC_proc`` scaling;
+the report records that scale and hashes of ``1r`` and ``procs``. The PULSAR
+axis and data order are explicitly mapped to TopSpin's descending-ppm convention.
+This is a processed synthetic spectrum, **not** a fabricated raw FID or
+acquisition; it is not meant to be reprocessed as if experimentally acquired.
+
+The writer refuses an existing dataset name and refuses any destination within
+the currently selected source experiment. It restores the previous TopSpin
+selection. TopSpin/SDK support remains optional and is imported only when the
+writer is called. The plugin itself does not provide a generic TopSpin writer,
+and the SpectroChemPy core has no Bruker dependency. The native opt-in
+validation below tests this path using a separate evidence directory; ordinary
+pytest never creates TopSpin data.
+
+This operation does **not** write a fitted model back into or over the selected
+experimental dataset. It creates only the explicit synthetic example above.
 
 Without TopSpin
 ---------------
@@ -266,6 +320,10 @@ experimental parameter uniqueness or jointly free Cq/eta fits.
 An explicit, opt-in native test is available from the checkout::
 
     python tools/validate_topspin_analysis.py --run --python /path/to/env/bin/python --evidence /persistent/new-evidence-directory
+
+Add ``--write-topspin`` to exercise the optional new-dataset writer. The tool
+then creates ``<evidence>/topspin-data/PULSAR_FinitePulse_27Al/1/pdata/1``;
+choose a new evidence path, not the source experiment.
 
 It copies the currently selected experiment, hashes original and copy before
 and after, temporarily selects the copy and configures xpy3, runs a real read
