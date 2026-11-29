@@ -127,7 +127,7 @@ _ = spectrum.real.plot(xlim=(200, 800), xlabel="Frequency offset (Hz)")
 # frequency and reference are known. To read an existing stored nmrML spectrum,
 # select ``read_processed=True`` and supply its axis-endpoint convention as
 # explained in :doc:`reading_data`; that is a different selection from this
-# FID example. See :doc:`../nmrml_interop` for the supported profiles and the
+# FID example. See :doc:`qualification` for the supported profiles and the
 # :doc:`gallery example </examples/gallery/importer/plot_read_nmrml>` for
 # the executed output.
 #

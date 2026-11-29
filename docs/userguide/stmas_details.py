@@ -12,97 +12,51 @@
 # ---
 
 # %% [markdown]
-# # STMAS acquisition and processing conventions
+# # STMAS: method fiche
 
 # %% [raw] raw_mimetype="text/restructuredtext"
-# Satellite-transition magic-angle spinning (STMAS) correlates satellite
-# evolution during the indirect period with central-transition detection in
-# F2. A shear removes the correlated second-order quadrupolar contribution
-# from the indirect coordinate. Its coefficient and isotropic scale depend
-# on the satellite pathway and spin :cite:p:`fernandez2011quadrupolar`.
+# Scope
+# -----
 #
-# Acquisition and States pairs
-# -----------------------------
+# Run the executable :doc:`stmas` recipe first. This fiche records the
+# acquisition and processing choices that change its result. The archived
+# three-panel comparison and its replay code are evidence-only.
+
+# Data and acquisition
+# --------------------
 #
-# The spin-3/2 ⁸⁷Rb example was acquired with ``dqf-stmas-old.av``.
-# The reader decodes States pairs independently of the pulse-program name
-# and nuclear spin. Select ``experiment="STMAS"`` in ``xfshear()`` to derive
-# the inner-satellite coefficients from the observed spin. The archived
-# example uses ⁸⁷Rb; ``spin`` need only be supplied if metadata and isotope
-# lookup cannot establish it.
-# The observed F2 nucleus determines this spin and the sheared F1 reference.
-# An unused default isotope in the indirect header (for example ``1H`` in
-# RbNO₃/15) does not constrain the STMAS geometry. The acquired indirect time
-# increment still determines the F1 frequency spacing.
-# The double-quantum filter selects the transfer pathway, and States
-# phase cycling records two adjacent FIDs for each indirect increment.
-# The archived experiment RbNO₃/15 has 111 acquired traces in 128 stored
-# slots. Its processing status gives ``TDeff = 110``. Pass ``use_tdeff=True`` to
-# ``scp.nmr.read()`` to select those 55 complete pairs. The last
-# acquired trace has no partner and the
-# remaining slots are padding. The licensed datadir fixture includes the
-# acquisition and processing status files needed to distinguish these counts.
+# The public example is the double-quantum-filtered spin-3/2 ⁸⁷Rb acquisition
+# RbNO₃/15. Use its complete experiment folder. The double-quantum filter
+# selects the satellite transfer pathway; States phase cycling records two
+# adjacent FIDs per indirect increment. The satellite-pathway method is
+# described by :cite:p:`fernandez2011quadrupolar`.
 #
-# Pass ``indirect_dwell="IN[0]"`` to calibrate F1 with the acquisition
-# increment used in this dataset. A positive number supplies the time step
-# directly in seconds. With ``use_tdeff=True`` and no dwell override, the
-# reader uses the indirect acquisition spectral width. These are physical
-# calibration choices, not experiment selectors. This explicit States read
-# keeps uncorrected samples without scan/gain scaling; corrections belong
-# in the subsequent processing. The selected counts, step, frequency
-# references and isotope are retained in the common acquisition metadata.
-# ``read_stmas()`` remains a compatibility shortcut for the ``IN[0]`` read.
+# ``use_tdeff=True`` keeps the 55 complete States pairs declared by the
+# processing status file. One acquired FID has no partner and the remaining
+# stored slots are padding. ``indirect_dwell="IN[0]"`` calibrates F1 with the
+# recorded increment used by this acquisition; without that override and with
+# ``use_tdeff=True``, the reader uses the indirect spectral width instead.
 #
-# Transform, shear and reference
-# ------------------------------
+# The observed F2 nucleus determines the spin, shear coefficients and sheared
+# F1 reference. An unused indirect-isotope default (for example ¹H in this
+# header) does not constrain the STMAS geometry; the acquired F1 increment
+# still sets the frequency spacing.
+
+# %% [raw] raw_mimetype="text/restructuredtext"
+# Public processing
+# -----------------
 #
-# Correct the direct digital-filter delay, transform F2 for each branch,
-# and apply a common phase. States-TPPI inputs first have their alternating
-# F1 sign decoded by ``xf2()``; States inputs already have that arrangement.
-# Echo/anti-echo uses the existing Rance–Kay conversion to that same States
-# arrangement. All three then use the same reconstruction and shear,
-# independently of whether the coefficients describe MQMAS, STMAS or ZQ.
-# Their equivalence is tested on synthetic data. Qualification of the
-# XFSHEAR route on a real echo/anti-echo acquisition remains open.
-#
-# In the mixed domain, the common shear multiplies the complex F1 signal by
-# :math:`\exp[2\pi i t_1(k\nu_2+\Delta\nu)]`, where :math:`\nu_2` is the
-# centered F2 frequency in Hz. For the spin-3/2 inner-satellite pathway use
-# ``experiment="STMAS"`` computes ratio -8/9 and scale 17/9 from ⁸⁷Rb.
-# The scale divisor calibrates the
-# isotropic F1 axis; a shear ratio alone does not determine that calibration.
-# The common ``f1_shift`` is in isotropic ppm and gives
-# :math:`\Delta\nu=\delta_{F1}\nu_0\,\mathrm{f1\_scale}`.
-#
-# ``xfshear()`` reconstructs the F2 quadrature by Hilbert transformation
-# with zero extension to twice the F2 FFT size, applies half weighting to
-# the first F1 point, then transforms F1. The central RR point uses the
-# same correction as the MQMAS workflow. The result retains all four
-# spectral components in two complex channels. Extract ``RR``, ``RI``,
-# ``IR`` and ``II`` through ``Experiment``; plot a real component or form a
-# magnitude view explicitly. This replaces the former STMAS-only complex
-# F1 map and its unweighted first point.
-#
-# ``stmas_shear()`` is a convenience shortcut to this complete shared
-# reconstruction with automatic coefficients and isotope checks. Its historical shift
-# direction is retained: ``stmas_shear(f1_shift=0.1)`` corresponds to
-# ``xfshear(experiment="STMAS", f1_shift=-0.1)``. This guide uses
-# the latter form so the processing follows the same API as MQMAS.
-#
-# See the :doc:`short STMAS workflow </examples/gallery/nmr/plot_stmas>`.
+# Transform F2, correct one common F2 phase, shear and transform F1, then show
+# a complex-derived magnitude view. The values below are those of the short
+# recipe.
 
 # %%
-from cmath import phase as phase_angle
-from math import degrees
-
 import spectrochempy as scp
 
-
-root = scp.preferences.datadir / "nmrdata/bruker/tests/nmr/RbNO3"
-states = scp.nmr.read(root / "15", use_tdeff=True, indirect_dwell="IN[0]")
-xf2 = scp.nmr.Experiment(states).xf2(size=1024)
-peak = xf2.data[abs(xf2).argmax()]
-phased = scp.nmr.Experiment(xf2).xf2p(phc0=-degrees(phase_angle(peak)))
+path = scp.preferences.datadir / "nmrdata/bruker/tests/nmr/RbNO3/15/ser"
+raw = scp.nmr.read(path, use_tdeff=True, indirect_dwell="IN[0]")
+xf2 = scp.nmr.Experiment(raw).xf2(size=1024)
+phased = scp.nmr.Experiment(xf2).apk2d(order=0)
 spectrum = scp.nmr.Experiment(phased).xfshear(
     size=512, experiment="STMAS", f1_shift=-0.1
 )
@@ -110,18 +64,45 @@ view = scp.nmr.Experiment(spectrum)
 _ = abs(view.RR + 1j * view.RI)[:, -10.0:-60.0].plot(method="contour")
 
 # %% [raw] raw_mimetype="text/restructuredtext"
-# Comparison with MQMAS
-# ---------------------
+# Choices that change the map
+# ---------------------------
 #
-# The archived comparison puts ²⁷Al PST-5 conventional MQMAS alongside
-# two separate RbNO₃ acquisitions, Multiplex 3Q MQMAS and STMAS. Each
-# panel has its own scale and contour levels are fractions of its
-# maximum. The RbNO₃ panels show magnitude and PST-5 shows real RR
-# contours, so the figure compares processing outcomes without measuring
-# relative sensitivity.
+# * ``xf2`` corrects the direct digital-filter delay before the FFT. States-
+#   TPPI alternating F1 signs are decoded there; States inputs already have
+#   that arrangement. Echo/antiecho inputs use the Rance–Kay conversion to the
+#   same arrangement before the shared reconstruction.
+# * ``apk2d(order=0)`` corrects one F2 phase for all increments; it does not
+#   estimate an F1 phase. Check ``rsr(1)`` before interpreting peak heights.
+# * ``experiment="STMAS"`` selects the inner-satellite coefficients derived
+#   from the observed ⁸⁷Rb spin: shear ratio −8/9 and isotropic scale divisor
+#   17/9. The ratio alone does not calibrate F1; the scale does.
+# * ``f1_shift=-0.1`` is in isotropic ppm and chooses the F1 window. The
+#   compatibility shortcut ``stmas_shear(f1_shift=0.1)`` uses the opposite
+#   historical sign convention for the same public ``xfshear`` result.
 #
-# The archived STMAS panel predates the shared four-component reconstruction.
-# See the :ref:`archived comparison and its plotting code <rbno3-comparison>`.
+# ``xfshear`` extends the real F2 spectrum for the Hilbert reconstruction,
+# weights the first F1 point by half, applies the same RR central-point
+# correction as MQMAS, and returns RR, RI, IR and II. The recipe displays
+# ``abs(RR + 1j * RI)`` for visualization; use a named real plane for
+# quantitative work.
+
+# %% [raw] raw_mimetype="text/restructuredtext"
+# Limits and related pages
+# ------------------------
 #
-# See :doc:`multiplex_spam` for the phase-cycle reconstruction and
-# :doc:`mqmas` for the conventional States MQMAS workflow.
+# F2 is the detected central transition; F1 is isotropic after the shear and
+# still includes the isotropic second-order quadrupolar shift. The F1 DFT is
+# periodic, so window bounds are display choices. Zero filling does not create
+# acquired resolution. States, States-TPPI and echo/antiecho inputs share this
+# route on synthetic data; qualification on a real echo/antiecho acquisition
+# remains open.
+#
+# RbNO₃/15 and the multiplex RbNO₃/206 example share sample and field, which
+# supports a visual comparison only. The archived figure had separate panel
+# scales and mixed real/magnitude contours; it did not measure relative
+# sensitivity and is not repeated here.
+#
+# Recipes: :doc:`stmas`, :doc:`mqmas` and :doc:`multiplex_spam`.
+#
+# The original comparison, plotting code and numeric results are not part of
+# the user workflow and are kept out of the published guide.

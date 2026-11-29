@@ -15,6 +15,14 @@ Choose a task below. For your first figure, start with
    apodization
 
 .. toctree::
+   :caption: Work with 2D spectra
+   :maxdepth: 1
+
+   phase_2d
+   components_2d
+   replay_2d
+
+.. toctree::
    :caption: Measure and analyze
    :maxdepth: 1
 

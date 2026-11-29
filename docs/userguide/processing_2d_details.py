@@ -75,20 +75,18 @@ _ = magnitude.plot(
 # CC BY 4.0, distributed through spectrochempy_data.
 #
 # The :doc:`short gallery workflow </examples/gallery/nmr/plot_bruker_2d>`
-# runs these same operations. Choose a topic below for the detailed method.
+# runs these same operations. For F2 phase, plane selection and TopSpin replay,
+# use the recipes in :doc:`Guides <index>`. The topics below are reference
+# reading when a convention or an unusual acquisition needs checking.
 
 
 # %% [raw] raw_mimetype="text/restructuredtext"
-# Choose a processing topic
-# -------------------------
+# Reference topics
+# ----------------
 #
 # * :doc:`quadrature_2d`: how QF, States, States-TPPI, echo/anti-echo and TPPI
 #   encode F1, with Fourier and calibration conventions.
-# * :doc:`phase_2d`: automatic common or individual F2 phases and a before/after
-#   comparison on a spectral series.
-# * :doc:`components_2d`: RR/RI/IR/II planes, slices and replacement of traces.
 # * :doc:`baseline`: SNIP in 1D and polynomial corrections along F1 and F2.
-# * :doc:`replay_2d`: recorded TopSpin settings and digital-filter policy.
 # * :doc:`qf_2d`: a complete QF magnitude workflow on a JEOL COSY acquisition.
 #
 # .. toctree::
@@ -96,7 +94,4 @@ _ = magnitude.plot(
 #    :maxdepth: 1
 #
 #    quadrature_2d
-#    phase_2d
-#    components_2d
-#    replay_2d
 #    qf_2d

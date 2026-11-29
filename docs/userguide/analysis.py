@@ -62,7 +62,8 @@ area = region.trapezoid()
 # Find cross-peaks and integrate a 2D region
 # ------------------------------------------
 #
-# Use the real COSY plane from :doc:`../nmrpipe_interop`. Supply both
+# Use the real COSY plane from the NMRPipe exchange example described in
+# :doc:`qualification`. Supply both
 # frequency dimensions explicitly to peak finding. This example integrates
 # a rectangular region in Hz using the core's trapezoid rule along each axis.
 

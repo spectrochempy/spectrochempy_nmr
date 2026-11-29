@@ -14,12 +14,12 @@ an unsupported input. For everyday work, start with
    ../userguide/reading_details
    ../userguide/processing_1d_details
    ../userguide/processing_2d_details
-   ../userguide/qualification
    ../userguide/bruker_indirect_sampling
    ../userguide/fourier
    ../userguide/pulsar_scope
    ../userguide/mqmas_details
    ../userguide/stmas_details
    ../userguide/multiplex_spam_details
+   ../userguide/topspin_analysis_details
    ../userguide/recovery_details
    ../userguide/diffusion_details
