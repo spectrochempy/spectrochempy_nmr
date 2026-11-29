@@ -1,0 +1,21 @@
+{
+  "nucleus": "27Al",
+  "spin": 2.5,
+  "larmor_hz": 100000000,
+  "reference_mhz": 100,
+  "reference_ppm": 0,
+  "spinning_hz": 8000,
+  "spectral_width_hz": 80000,
+  "points": 4096,
+  "accuracy": 8,
+  "sidebands": 4,
+  "region_hz": [-4000, 3500],
+  "max_iter": 300,
+  "parameters": {
+    "ampl": [1, 0, 3],
+    "cq": [2600000],
+    "eta": [0.55],
+    "shift": [680, 400, 1000],
+    "fwhm": [100, 50, 200]
+  }
+}

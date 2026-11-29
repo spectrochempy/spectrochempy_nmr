@@ -19,6 +19,7 @@ Choose a task below. For your first figure, start with
    :maxdepth: 1
 
    analysis
+   topspin_analysis
    diffusion_pfg
    diffusion_dosy
    baseline
