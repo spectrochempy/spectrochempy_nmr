@@ -7,6 +7,12 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+* Add an optional TopSpin ``xpy3`` workflow for saved processed 1D spectra,
+  including a bounded PULSAR central-transition fit, strict JSON provenance,
+  CSV residuals and a nonblocking plot. Bruker SDK imports remain optional;
+  synthetic fit validation is separate from the native TopSpin read check.
+  (`#202 <https://github.com/spectrochempy/spectrochempy_nmr/pull/202>`_)
+
 * With the matching development Core, automatic import assembly checks known
   NMR nuclei, domains and decoded real/complex representations, including native
   files and nested imports. Compatible 1D series remain mergeable; physical
