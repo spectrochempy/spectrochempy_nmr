@@ -478,11 +478,15 @@ def test_topspin_writer_refuses_existing_dataset_before_api_call(
     root = tmp_path / "topspin-data"
     root.mkdir()
     (root / "existing").mkdir()
-    module = __import__("bruker.api.topspin", fromlist=["Topspin"])
-    monkeypatch.setattr(
-        module,
-        "Topspin",
-        lambda: pytest.fail("must reject the output collision before TopSpin"),
+    monkeypatch.setitem(
+        sys.modules,
+        "bruker.api.topspin",
+        types.SimpleNamespace(
+            Topspin=lambda: pytest.fail(
+                "must reject the output collision before TopSpin"
+            ),
+            PROCDATA=object(),
+        ),
     )
     with pytest.raises(FileExistsError, match="Refusing to overwrite"):
         write_processed_synthetic(
@@ -515,8 +519,11 @@ def test_topspin_writer_refuses_selected_experiment_subpath(
         getDataProvider=lambda: provider,
         getDisplay=lambda: types.SimpleNamespace(show=lambda *a, **k: None),
     )
-    module = __import__("bruker.api.topspin", fromlist=["Topspin"])
-    monkeypatch.setattr(module, "Topspin", lambda: top)
+    monkeypatch.setitem(
+        sys.modules,
+        "bruker.api.topspin",
+        types.SimpleNamespace(Topspin=lambda: top, PROCDATA=object()),
+    )
     with pytest.raises(ValueError, match="separate from the selected experiment"):
         write_processed_synthetic(
             observation, root=root, name="synthetic", settings=settings
