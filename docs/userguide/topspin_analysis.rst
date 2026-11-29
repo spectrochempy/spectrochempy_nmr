@@ -110,11 +110,8 @@ acquisition/export histories rather than assuming one formula universally.
 PULSAR fit: start with the separate synthetic demonstration
 ------------------------------------------------------------
 
-The supplied fit is a single-site ²⁷Al central-transition MAS model, not a
-generic solid-state fit. The saved-file example above only tests reading;
-solid-state RbNO₃ examples exist but are not saved processed 1D ``1r`` inputs
-for this workflow, and no experimental quadrupolar fit is claimed here.
-Start with the deliberately separate synthetic demonstration::
+The supplied fit is a single-site ²⁷Al central-transition MAS model. Start with
+the separate synthetic demonstration::
 
     xpy3 scp_nmr.py --demo --settings /analysis/central_transition.json --output /analysis/demo-001
 
