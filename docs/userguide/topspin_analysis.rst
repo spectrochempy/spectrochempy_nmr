@@ -30,21 +30,16 @@ are preparation instructions, not changes to the instrument's main environment.
 Installing an already released plugin instead of this checkout will not supply
 new, unreleased workflow modules.
 
-This workflow uses ``scp.Optimize`` with a custom model and ``FitResult``. It
-was exercised with SpectroChemPy 1.4.1.dev59, plugin 0.7.0, nmrglue-ng 1.6.0,
-Bruker SDK 2.0.0 and Python 3.14.7 on TopSpin 4.5.0/Linux; it is not a claim
-that every older core supported by the plugin offers these fitting outputs.
-Use an environment with these APIs, rather than upgrading an instrument's
-main environment. Without the SDK, saved-file analysis and autonomous tests
-remain usable.
+This workflow uses ``scp.Optimize`` with a custom model and ``FitResult``.
+Use an environment that provides these APIs, rather than upgrading an
+instrument's main environment. Without the SDK, saved-file analysis and
+autonomous tests remain usable.
 
 Inspect your installed native ``xpy3`` configuration (``xpy3 -dia`` and the
-installation's documentation). In TopSpin 4.5.0 the global property
-``PYTHON3_INTERPRETER`` overrides the bundled Python. The default path can be
-missing: on the qualification machine ``/opt/topspin4.5.0/python/bin/python3``
-was absent and the override was initially unset. Record the old setting before
-changing it and restore it after a temporary test. Keep the interpreter's
-environment path, not the resolved target of its Python symlink.
+installation's documentation). The global property ``PYTHON3_INTERPRETER``
+can override the bundled Python. Record the old setting before changing it
+and restore it after a temporary test. Keep the interpreter's environment
+path, not the resolved target of its Python symlink.
 
 If necessary, this configuration-only **Jython** bootstrap temporarily selects
 the interpreter for one native xpy3 run. Save it as ``run_scp.py``, edit paths,
@@ -107,36 +102,19 @@ The saved-file reader explicitly calls::
     spectrum = scp.nmr.read(str(pdata / "1r"), proc_axis=True).real.squeeze()
 
 ``proc_axis=True`` follows saved processing parameters, not an assumed
-acquisition reference. The public reader includes its established storage and
-receiver-gain scaling: the local int32 check gave ``1r * 2**NC_proc / RG``
-with RG=16. Do not divide by RG again. No peak, area or scan normalization is
-added here. Check scaling for other acquisition/export histories rather than
-assuming this formula universally. Native qualification compares **every**
-axis point and intensity to an independent binary/parameter calculation.
-No reversal, sign correction, phase or baseline correction masks a disagreement.
+acquisition reference. The public reader applies its documented storage and
+receiver-gain scaling; do not divide by the receiver gain again. No peak,
+area or scan normalization is added here. Check scaling for other
+acquisition/export histories rather than assuming one formula universally.
 
 PULSAR fit: start with the separate synthetic demonstration
 ------------------------------------------------------------
 
-Do not fit the supplied model to a liquid-state proton spectrum. In particular,
-the installed Cyclosporine example tests connection and reading, **not** a
-solid quadrupolar model.
-
-Solid-state examples do exist: the public RbNO₃/15 STMAS guide uses a
-two-dimensional ⁸⁷Rb States acquisition (spin 3/2), and RbNO₃/206 is a
-three-dimensional Multiplex-MQMAS acquisition. We verified RbNO₃/15 through
-the public reader: the selected States data have 55 indirect increments and
-1024 direct complex points; the documented STMAS processing produces a
-512-by-1024 plane. The local RbNO₃ copies used for that check are authorized
-CC BY 4.0 examples; they were unchanged by reading and processing.
-
-These are valuable quadrupolar examples, but not saved processed 1D
-``1r`` inputs for this first workflow. The supplied fit configuration is
-specifically ²⁷Al, spin 5/2, and the reader rejects the RbNO₃/206 3D input.
-Extracting an F2 row from RbNO₃/15 and fitting it would require separate
-qualification of the STMAS transfer/phase, row selection, direct-dimension
-line shape, ⁸⁷Rb parameters and intensity scale. No such experimental fit is
-claimed here. A deliberately separate synthetic demonstration runs::
+The supplied fit is a single-site ²⁷Al central-transition MAS model, not a
+generic solid-state fit. The saved-file example above only tests reading;
+solid-state RbNO₃ examples exist but are not saved processed 1D ``1r`` inputs
+for this workflow, and no experimental quadrupolar fit is claimed here.
+Start with the deliberately separate synthetic demonstration::
 
     xpy3 scp_nmr.py --demo --settings /analysis/central_transition.json --output /analysis/demo-001
 
@@ -307,15 +285,11 @@ rotor-time integration and continuous Gaussian lines. These checks fit
 amplitude/shift/width with Cq/eta fixed; they are not experimental validation.
 The existing PULSAR Hamiltonian and archived-profile checks remain applicable.
 
-In the local independent-reference check, increasing powder accuracy 8 to 16
-and simulator points 4096 to 8192 changed shift 727.73 to 727.36 Hz and width
-117.14 to 118.98 Hz, versus reference inputs 725 and 115 Hz. Doubling the
-window to 160 kHz with 16384 points and orders -8...8 then changed these values
-by less than 0.003 Hz. These are finite-grid/model agreement checks, not error
-bars. The solver stopped on its cost tolerance but its physical stationarity
-check was not satisfied for that independent reference. The separate same-model
-native demo did satisfy that check. Do not extrapolate either qualification to
-experimental parameter uniqueness or jointly free Cq/eta fits.
+Autonomous tests include an independent quadrupolar reference. Increasing
+simulator accuracy and grid size changes fitted shift and width slightly;
+these are finite-grid agreement checks, not error bars. The solver's success
+flag is distinct from physical stationarity, and neither establishes unique
+experimental parameters or jointly free Cq/eta fits.
 
 An explicit, opt-in native test is available from the checkout::
 
