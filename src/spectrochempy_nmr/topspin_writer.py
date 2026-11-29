@@ -173,13 +173,17 @@ def write_processed_synthetic(spectrum, *, root, name, settings):
         if rx.size != si or ry.size != si:
             raise RuntimeError("TopSpin round-trip changed the processed point count")
         if not roundtrip.meta.nuc1 or roundtrip.meta.nuc1[-1] != nucleus:
-            raise RuntimeError("TopSpin round-trip nucleus differs from the synthetic model")
+            raise RuntimeError(
+                "TopSpin round-trip nucleus differs from the synthetic model"
+            )
         saved_offset = float(_read_jcamp_scalar(procs_path, "OFFSET"))
         saved_swp = float(_read_jcamp_scalar(procs_path, "SW_p"))
         saved_sf = float(_read_jcamp_scalar(procs_path, "SF"))
         serialized_ppm = saved_offset - np.arange(si) * saved_swp / (saved_sf * si)
         if not np.allclose(serialized_ppm, expected_ppm, rtol=0, atol=1e-10):
-            raise RuntimeError("Serialized TopSpin processing parameters do not match the synthetic axis")
+            raise RuntimeError(
+                "Serialized TopSpin processing parameters do not match the synthetic axis"
+            )
         # NDDataset coordinates expose display-rounded values; validate them
         # separately from the full-precision JCAMP axis equation above.
         axis_error_ppm = float(np.max(np.abs(rx - expected_ppm)))
@@ -211,7 +215,9 @@ def write_processed_synthetic(spectrum, *, root, name, settings):
                 "1r": hashlib.sha256(data_path.read_bytes()).hexdigest(),
                 "procs": hashlib.sha256(procs_path.read_bytes()).hexdigest(),
                 **{
-                    filename: hashlib.sha256((experiment / filename).read_bytes()).hexdigest()
+                    filename: hashlib.sha256(
+                        (experiment / filename).read_bytes()
+                    ).hexdigest()
                     for filename in ("acqus", "acqu")
                     if (experiment / filename).is_file()
                 },
