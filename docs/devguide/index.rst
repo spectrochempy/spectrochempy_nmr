@@ -1,11 +1,11 @@
 Developer guide
 ===============
 
-Use these pages to reproduce reference comparisons, inspect processing
-conventions and work on the plugin or its documentation.
+Use this page to inspect processing conventions when working on the plugin
+or its documentation. For format and reference checks, see
+:doc:`technical appendices </appendices/index>`.
 
 .. toctree::
    :maxdepth: 2
 
-   ../userguide/qualification
    processing_conventions

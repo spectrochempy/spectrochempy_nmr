@@ -1,7 +1,7 @@
 """Fetch the public nmrML example into an explicitly selected external directory.
 
 No data are bundled in the plugin or uploaded as CI artifacts. Source availability
-does not establish a redistribution licence; see docs/agilent_qualification.rst.
+does not establish a redistribution licence.
 """
 
 import argparse

@@ -37,8 +37,10 @@
 #   A successful call to ``Experiment.process()`` tells you the input passed
 #   the runtime checks.
 #
-# Processing a FID
-# ----------------
+# .. _processing-1d-before-after:
+#
+# Processing a FID and inspection
+# -------------------------------
 #
 # Read the Bruker FID with digital-filter correction disabled to inspect
 # the recorded time-domain signal. The plot shows its real component.
@@ -51,6 +53,11 @@ raw_fid = scp.nmr.read(path, remove_digital_filter=False)
 _ = raw_fid.plot(title="Bruker FID as recorded")
 
 # %% [raw] raw_mimetype="text/restructuredtext"
+# .. _processing-1d-digital-filter:
+#
+# Digital-filter timing
+# ---------------------
+#
 # The digital filter delays the signal by 76 samples (about 304 µs for
 # this acquisition). Plot the first 480 points to see the delayed onset
 # and subsequent decay. With ``remove_digital_filter=True``, the reader
@@ -101,6 +108,11 @@ unphased_axes = spectrum.plot(show_complex=True, title="After Fourier transforma
 unphased_axes.autoscale(axis="y")
 
 # %% [raw] raw_mimetype="text/restructuredtext"
+# .. _processing-1d-manual-phase:
+#
+# Manual phase correction
+# -----------------------
+#
 # Apply phase correction to the complex spectrum, then plot both
 # components over the same ppm range. The zero-order angle ``phc0`` is constant
 # across the spectrum, while the first-order angle ``phc1`` varies linearly
@@ -143,6 +155,8 @@ phased_axes.autoscale(axis="y")
 #
 # See :ref:`nmr-core-operations` for the core functions used in NMR.
 #
+# .. _processing-1d-autophase:
+#
 # Estimate phase and correct the baseline
 # ---------------------------------------
 #
@@ -172,8 +186,18 @@ result = scp.nmr.autophase(
 # linear background for phase scoring. The final real baseline is a separate
 # fit. A successful solver status still calls for inspecting the result.
 #
+# .. _processing-1d-topspin-replay:
+#
+# TopSpin EFP and PKNL reference path
+# -----------------------------------
+#
+# These examples are reference comparisons for the stated DQD and QSIM
+# profiles, not a general qualification of other TopSpin processing settings.
+# The preconditions and the axis and intensity conventions below determine
+# whether a comparison is meaningful.
+#
 # Replay TopSpin EFP on a Bruker DQD FID
-# --------------------------------------
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
 # Use the raw FID and the processing status file (``procs``) from a completed
 # TopSpin ``efp`` run in the same experiment:
@@ -196,7 +220,7 @@ spectrum = scp.nmr.Experiment(fid).process(replay="topspin")
 # axis reversal disabled.
 #
 # Fractional PKNL correction for a Bruker QSIM FID
-# ------------------------------------------------
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
 # Read the original FID with both import corrections disabled. The plugin applies the
 # digital-filter correction after the FFT. If you already corrected the

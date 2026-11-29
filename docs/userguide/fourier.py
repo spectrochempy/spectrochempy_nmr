@@ -78,8 +78,8 @@ _ = scp.multiplot(
 # The expected peaks lie at F2 = 500 Hz and F1 = ±125 Hz. Taking the
 # magnitude discards phase information and retains both mirror peaks.
 # Use this example to check transform order and bin locations. For
-# a QF workflow compared against NMRPipe reference data, see
-# :doc:`../nmrpipe_interop`.
+# a QF workflow and the NMRPipe exchange options, see
+# :doc:`qualification`.
 
 # %%
 direct_time = scp.Coord.linspace(

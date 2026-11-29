@@ -61,6 +61,37 @@ components, F1, and F2. Time coordinates are in seconds. For listed F1
 sampling, ``dataset.y`` contains the acquired times and
 ``dataset.meta.acquisition["nominal_shape"]`` records the full sampling grid.
 F1 quadrature remains undetermined and F1 Fourier transformation is guarded.
+
 The dedicated ``read_jeol()`` reader retains the historical interleaved
 presentation and signs. Uniform four-section files require a provider
 with uniform complex/complex JEOL normalization support.
+
+Automatic import assembly
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When an import returns several datasets, automatic assembly first checks known
+physical facts. Nucleus spellings such as ``H1`` and ``1H`` identify the same
+isotope. Vendor acquisition codes such as QSIM and DQD do not contradict each
+other when they decode to the same 1D complex representation. For mergeable 1D
+traces and observation series, representation follows the current data:
+``spectrum.real`` is real even if acquisition metadata still says complex.
+Unknown facts stay unknown; these checks do not certify scientific
+comparability. Partial legacy declarations are checked independently: a known
+nucleus on an unambiguous 1D trace still constrains assembly when domain and
+encoding fields are absent, but inputs remain separate if the physical axis
+assignment cannot be established.
+
+Compatible 1D spectra and observation-first series can be assembled when their
+retained coordinates agree. Physical multidimensional acquisitions stay
+separate: concatenating a physical axis would not create a series axis. Slicing
+can retain the original acquisition declarations; when they no longer describe
+the current dimensions, inputs stay separate instead of aborting the import or
+guessing an identity. A warning explains why inputs were kept separate. Use
+``merge=False`` to keep all inputs separate explicitly. ``stack`` and
+``concatenate`` retain their existing behavior and require the caller to choose
+valid axes.
+
+The checks apply to supported reader metadata, normalized interop metadata and
+native ``.scp`` restores. Descriptive titles and vendor names alone do not
+establish a measurement identity. Native imports require the NMR plugin to be
+loaded for these plugin-owned checks.

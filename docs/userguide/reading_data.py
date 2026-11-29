@@ -19,6 +19,66 @@
 # it and plot it directly. If you have a recorded signal (a FID), read it
 # first, then follow :doc:`processing_1d` or :doc:`processing_2d`.
 #
+# Choose the right input
+# ----------------------
+#
+# .. list-table::
+#    :header-rows: 1
+#    :widths: 16 22 30 12 20
+#
+#    * - Format
+#      - Choose
+#      - Command
+#      - Data
+#      - Next action
+#    * - Bruker ``fid``
+#      - ``sample/1/fid``
+#      - ``scp.nmr.read(".../1/fid")``
+#      - Raw
+#      - :doc:`processing_1d`
+#    * - Bruker ``ser``
+#      - ``sample/1/ser``
+#      - ``scp.nmr.read_topspin(".../1/ser")``
+#      - Raw (2D)
+#      - :doc:`processing_2d`; :ref:`reading-bruker-f1-mode` if F1 is unknown
+#    * - Bruker ``pdata``
+#      - ``sample`` with ``expno`` and ``procno``
+#      - ``scp.nmr.read_topspin(".../sample", expno=1, procno=1)``
+#      - Processed
+#      - Plot; :ref:`reading-processed-axis-reference` for the ppm reference
+#    * - Agilent/Varian
+#      - ``sample.fid`` containing ``fid`` and ``procpar``
+#      - ``scp.nmr.read(".../sample.fid")``
+#      - Raw
+#      - :doc:`processing_1d` or :doc:`processing_2d`; :ref:`reading-agilent-f1-convention` for 2D
+#    * - JEOL
+#      - ``sample.jdf``
+#      - ``scp.nmr.read_jeol(".../sample.jdf")``
+#      - Raw
+#      - :doc:`processing_1d` or :doc:`processing_2d`
+#    * - NMRPipe
+#      - ``spectrum.ft2`` or raw ``fid``
+#      - ``scp.nmr.read("...", protocol="interop")``
+#      - Processed or raw
+#      - Plot or process; :ref:`reading-exchange-formats-through-interop`
+#    * - nmrML
+#      - ``spectrum.nmrML``
+#      - ``scp.nmr.read("...", protocol="interop", profile="nmrml-1d")``
+#      - Raw or processed
+#      - Choose ``read_options``; :ref:`reading-exchange-formats-through-interop`
+#    * - JCAMP-DX
+#      - ``spectrum.jdx``
+#      - ``scp.nmr.read("...", protocol="interop", profile="jcampdx-spectrum-1d")``
+#      - Processed
+#      - Plot; :ref:`reading-exchange-formats-through-interop`
+#
+# The recipes below repeat the common cases with concrete paths. The links in
+# the table lead to the choices that a file alone cannot settle.
+#
+# When one import returns several datasets, a warning explains which ones could
+# not be combined. Use ``merge=False`` to keep every input separate. The
+# conditions for automatic assembly are in :doc:`/reference/readers`.
+#
 # Open a processed Bruker spectrum
 # --------------------------------
 #
@@ -85,7 +145,12 @@ _ = spectrum.real.plot()
 # * :doc:`/reference/readers`: options for each reader.
 #
 # If reading fails, check that the path exists and that the acquisition folder
-# includes its parameter files. For a 2D acquisition whose mode is unknown,
-# do not guess a mode to make processing run; check how it was acquired.
-# Format-specific conventions and supported cases are collected in the
-# :doc:`technical appendices </appendices/index>`.
+# includes its parameter files. For the choice you face, go directly to:
+#
+# * :ref:`reading-decoding-rules`: what the reader decodes and normalizes.
+# * :ref:`reading-processed-axis-reference`: which ppm reference a processed
+#   Bruker spectrum uses.
+# * :ref:`reading-bruker-f1-mode`: F1 is missing or ambiguous.
+# * :ref:`reading-agilent-f1-convention`: paired Agilent 2D phase encoding.
+# * :ref:`reading-advanced-reader-options`: profiles, ``read_options`` and
+#   native readers.

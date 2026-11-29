@@ -51,6 +51,12 @@ _ = spectrum.real.plot(xlim=(-2.0, 12.0))
 # check that the peaks have the expected sign and shape and that the line
 # between them is flat. The original ``fid`` is still available.
 #
+# The Bruker receiver delay (digital filter) is corrected while reading here,
+# with ``remove_digital_filter=True``. A supported raw FID can instead be
+# corrected during processing with a digital-filter option; never do both to
+# the same data. To change that choice, reread the original ``fid`` before
+# processing again. See :ref:`processing-1d-digital-filter`.
+#
 # Settings you can change
 # -----------------------
 #
@@ -71,6 +77,21 @@ _ = spectrum.real.plot(xlim=(-2.0, 12.0))
 #    * - ``xlim=(-2.0, 12.0)``
 #      - The displayed ppm range. Changing it does not remove data.
 #
+# Variants and checks
+# -------------------
+#
+# * :ref:`Inspect the recorded FID and each processing step
+#   <processing-1d-before-after>`
+# * :ref:`Correct the phase by hand <processing-1d-manual-phase>`
+# * :ref:`Estimate the phase automatically <processing-1d-autophase>`
+# * :ref:`TopSpin EFP and PKNL reference path <processing-1d-topspin-replay>`
+#
+# For a TopSpin comparison, keep the original FID and its compatible
+# ``procs`` parameters, read the FID with both import corrections disabled,
+# then replay ``efp`` or select ``digital_filter="pknl"`` when that is the
+# reference treatment. Check the ppm reference and intensity scale in the
+# linked details before comparing peak areas.
+#
 # Remove a baseline and measure a peak
 # ------------------------------------
 #
@@ -83,7 +104,7 @@ _ = spectrum.real.plot(xlim=(-2.0, 12.0))
 corrected = spectrum.real.snip()
 _ = corrected.plot(xlim=(-0.5, 2.0))
 area = corrected[-0.1:1.5].trapezoid()
-area
+area  # noqa: B018
 
 # %% [raw] raw_mimetype="text/restructuredtext"
 # Check the corrected line between peaks and whether the integration range

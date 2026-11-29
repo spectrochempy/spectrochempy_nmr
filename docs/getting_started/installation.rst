@@ -20,7 +20,8 @@ Open the terminal for the environment you prepared using the Core guide.
 The following command goes in that terminal, not in a notebook.
 
 Use the command matching the tool you used in the Core guide. These commands
-install the versions used by the recipes.
+install SpectroChemPy 1.4.0 and NMR 0.7.0, the versions used by the recipes in
+this documentation. For older releases, see :doc:`/compatibility`.
 
 **If you used uv:**
 
@@ -55,7 +56,8 @@ below the code. A line beginning with ``#`` is a comment, not a command.
 
 Continue with :doc:`Your first spectrum <quickstart>`.
 The first read may download the example data, so keep an internet connection
-for that first run.
+for that first run. If it stops early, see
+:ref:`incomplete example download <incomplete-example-download>`.
 
 Coming back later
 -----------------

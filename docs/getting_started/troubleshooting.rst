@@ -41,3 +41,14 @@ described in the :doc:`developer guide </devguide/processing_conventions>`.
 
 The plugin stores associated 2D branches as
 :doc:`native complex channels </concepts/hypercomplex>`.
+
+.. _incomplete-example-download:
+
+Incomplete example download
+---------------------------
+
+A first read may stop before every file in an example folder has arrived. A
+later read then fails on a missing parameter or data file. Prefetch the whole
+folder with ``scp.nmr.read(path, download_only=True)``, or remove the incomplete
+copy and run the recipe again. See :doc:`example_data` for where examples are
+stored.

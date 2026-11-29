@@ -109,9 +109,9 @@ print("Largest absolute intensity difference:", abs(spectrum - jcamp).max())
 # %% [raw] raw_mimetype="text/restructuredtext"
 # The curves overlap. The reader returns the stored frequency coordinates
 # and observation metadata, with the signal in the frequency domain.
-# This round trip checks the local reader/writer pair. For comparisons
-# with TopSpin, including integer scaling and numerical formatting,
-# see :doc:`../processed_1d_interop`.
+# This round trip checks the local reader/writer pair. For TopSpin
+# integer scaling and numerical formatting choices, see
+# :doc:`qualification`.
 #
 # Export a complex spectrum with CSDF
 # -----------------------------------
@@ -199,7 +199,7 @@ print("Largest absolute plane difference:", abs(plane - restored_plane).max())
 # frequency coordinates and CSDM origins, checked independently with
 # `csdmpy <https://csdmpy.readthedocs.io/en/stable/>`_.
 # Opening a plugin export in Dmfit itself remains to be qualified.
-# See :doc:`../processed_1d_interop` for the files and qualification details.
+# See :doc:`qualification` for the exchange options that matter here.
 #
 # Check the result in the receiving application
 # ---------------------------------------------
@@ -213,6 +213,6 @@ print("Largest absolute plane difference:", abs(plane - restored_plane).max())
 # CSDF exchange omits processing history, vendor metadata and reciprocal
 # axis metadata. Applications can impose additional requirements. The
 # qualified SIMPSON CSDF path, for example, requires increasing axes.
-# See :doc:`../processed_1d_interop` for the supported subset and
-# application qualifications. The :doc:`reading_data` guide describes
+# See :doc:`qualification` for the supported subset and application limits.
+# The :doc:`reading_data` guide describes
 # NMRPipe and nmrML import profiles.

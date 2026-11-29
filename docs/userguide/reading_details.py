@@ -15,16 +15,26 @@
 # Reader conventions and format details
 # =====================================
 #
-# The development version of the Bruker reader leaves digital-filter and
-# DC-offset correction to processing by default. They decode the data, represent the acquisition
-# quadrature, and calibrate the time coordinates when the format provides
-# the required metadata. Bruker FID and SER readers also normalize amplitudes
-# by scan count and receiver gain. Use :doc:`processing_1d` or
-# :doc:`processing_2d` to select a correction during processing.
+# Start with :doc:`reading_data` for the short recipe. These notes explain
+# what the reader decides from the file, which choices remain yours, and how
+# to diagnose an unexpected axis or a missing processing option.
+#
+# .. _reading-decoding-rules:
+#
+# Reader decoding rules
+# ---------------------
 #
 # ``scp.nmr.read(...)`` dispatches public readers for TopSpin/Bruker, Agilent or
-# Varian, JEOL and SIMPSON inputs. A protocol can be supplied explicitly
-# when automatic detection is not appropriate.
+# Varian, JEOL and SIMPSON inputs. Pass ``protocol=...`` when automatic
+# detection is not appropriate. Reading decodes the stored samples, represents
+# the acquisition quadrature, and calibrates the time coordinates when the
+# format provides the required metadata. It does not replace a Fourier
+# transform or a processing workflow.
+#
+# Bruker FID and SER readers normalize amplitudes by scan count and receiver
+# gain. They leave digital-filter and DC-offset correction to processing by
+# default. Use :doc:`processing_1d` or :doc:`processing_2d` to select a
+# correction; do not apply the same correction twice to one FID.
 
 # %%
 import spectrochempy as scp
@@ -79,15 +89,33 @@ agilent = scp.nmr.read("path/to/fid", protocol="agilent")
 # See :doc:`reader_workflows` for complete Agilent/Varian, SIMPSON and nmrML
 # reading and Fourier-processing examples with reproducible inputs.
 #
+# .. _reading-advanced-reader-options:
+#
+# Advanced reader options
+# -----------------------
+#
+# The most common overrides are ``proc_axis`` for processed Bruker axes,
+# ``quadrature`` for 2D encoding, ``protocol`` and ``profile`` for exchange
+# files, ``read_options`` for decoding, and ``normalize_options`` or
+# ``conversion_profile`` for conventions. Each is described in the linked
+# section below.
+#
 # See :ref:`reading-exchange-formats-through-interop` for the profile and
 # convention options for exchange formats.
 #
-# Read an already processed TopSpin spectrum
-# ------------------------------------------
+# .. _reading-processed-axis-reference:
+#
+# Processed Bruker spectra: choose the ppm reference
+# --------------------------------------------------
 #
 # Pass ``procno`` to select the processed spectrum in an experiment. The
 # returned dataset already has a frequency axis and can be plotted or
-# analyzed directly.
+# analyzed directly. By default that axis comes from the acquisition
+# parameters. If the spectrum was re-referenced during TopSpin processing,
+# pass ``proc_axis=True`` to use the reference saved in ``procs`` or
+# ``proc2s`` instead. The two references can disagree. This option selects
+# the axis of processed data; it does not change raw FID or SER time
+# coordinates and does not replay vendor processing.
 
 # %%
 spectrum = scp.nmr.read_topspin(
@@ -96,11 +124,10 @@ spectrum = scp.nmr.read_topspin(
 _ = spectrum.real.plot()
 
 # %% [raw] raw_mimetype="text/restructuredtext"
-# Use ``proc_axis=True`` to use the reference saved during TopSpin processing.
-# This is useful when the spectrum was re-referenced after acquisition.
+# .. _reading-bruker-f1-mode:
 #
-# Bruker F1 acquisition mode
-# --------------------------
+# Bruker F1 acquisitions with an unknown mode
+# -------------------------------------------
 #
 # With SpectroChemPy 1.2.0 or later, if the indirect spectral width cannot
 # be determined, the reader labels
@@ -120,10 +147,13 @@ _ = spectrum.real.plot()
 # ``"states"``, ``"states-tppi"`` and ``"echo-antiecho"``.
 # Older core versions require a supported mode and valid F1 width at import.
 # For an undetermined mode with a valid width, supply ``quadrature="qf"``
-# if the acquisition used QF.
+# if the acquisition used QF. Do not guess a mode only to make processing
+# run; check how the acquisition was encoded.
 #
 # See :doc:`bruker_indirect_sampling` for interrupted States-TPPI
 # acquisitions and nonuniformly sampled (NUS) SER files.
+#
+# .. _reading-agilent-f1-convention:
 #
 # Agilent/Varian States quadrature
 # --------------------------------
@@ -219,8 +249,8 @@ xml_spectrum = scp.nmr.read(
 # missing convention choices raise the corresponding provider or converter
 # error. The nmrML reader requires ``xmltodict``.
 #
-# See :doc:`../nmrpipe_interop` and :doc:`../nmrml_interop` for the underlying
-# profiles and their required convention choices.
+# See :doc:`qualification` for the underlying profiles and their required
+# convention choices.
 #
 # SIMPSON
 # -------
@@ -232,14 +262,13 @@ xml_spectrum = scp.nmr.read(
 # has yet to be established. When reading a simulation input file, keep
 # its output in the same directory.
 #
-# Additional formats available in nmrglue-ng
-# ------------------------------------------
+# Additional readers in nmrglue-ng
+# --------------------------------
 #
-# The following readers can be called directly with ``import nmrglue as ng``.
-# Their results use the nmrglue-ng API. If you need one of these formats in
-# ``scp.nmr.read()``, open a request in the
-# `NMR plugin issue tracker <https://github.com/spectrochempy/spectrochempy_nmr/issues>`_
-# and describe the acquisition and the workflow you need.
+# The following formats are read by nmrglue-ng but are not selected by
+# ``scp.nmr.read()``. Call them directly with ``import nmrglue as ng``. Their
+# results use the nmrglue-ng API, so convert them before applying SpectroChemPy
+# dataset operations.
 #
 # .. list-table::
 #    :header-rows: 1
