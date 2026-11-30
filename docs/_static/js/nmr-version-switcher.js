@@ -1,5 +1,5 @@
 (() => {
-  const RELEASE_TAG = /^spectrochempy-nmr-v(\d+)\.(\d+)\.(\d+)$/;
+  const RELEASE_TAG = /^(?:spectrochempy-nmr-v|v)?(\d+)\.(\d+)\.(\d+)$/;
 
   function documentationRoot(version) {
     try {
@@ -15,7 +15,9 @@
   }
 
   function releaseVersion(version) {
-    const match = String(version?.slug || version?.ref || '').match(RELEASE_TAG);
+    const match = [version?.slug, version?.ref]
+      .map((value) => String(value || '').match(RELEASE_TAG))
+      .find(Boolean);
     if (!match) return null;
     return {
       text: `${match[1]}.${match[2]}.${match[3]}`,
@@ -138,7 +140,8 @@
       const latest = latestVersion(versions, container);
       const release = releaseVersion(stable)?.text || stable.release;
       const stableLabel = release ? `stable (${release})` : 'stable';
-      const currentIsStable = sameVersion(current, stable);
+      const currentIsStable = sameVersion(current, stable) ||
+        Boolean(release && releaseVersion(current)?.text === release);
       const currentIsLatest = sameVersion(current, latest) || current.slug === 'latest';
       const currentKey = currentIsStable ? 'stable' : currentIsLatest ? 'latest' : 'current';
       const currentLabel = currentVersionLabel(current, stable, latest, stableLabel);
@@ -173,11 +176,23 @@
     });
   }
 
-  document.addEventListener('readthedocs-addons-data-ready', (event) => {
+  function handleAddonsData(data) {
     try {
-      populate(event.detail.data());
+      populate(data);
     } catch {
       // Leave the native Read the Docs flyout available if its data is invalid.
     }
+  }
+
+  // The Addons event may fire before deferred documentation scripts load.
+  if (window.ReadTheDocsEventData !== undefined) {
+    try {
+      handleAddonsData(window.ReadTheDocsEventData.data());
+    } catch {
+      // Subscribe below and leave the native flyout available as a fallback.
+    }
+  }
+  document.addEventListener('readthedocs-addons-data-ready', (event) => {
+    handleAddonsData(event.detail.data());
   });
 })();
