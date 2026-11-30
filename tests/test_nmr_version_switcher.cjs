@@ -16,9 +16,10 @@ class Option {
   }
 }
 
-function makeHarness({ current, active, currentLabel = "dev", page = "userguide/reading.html", exists = () => true, preloaded = false }) {
+function makeHarness({ current, active, currentLabel = "dev", page = "userguide/reading.html", exists = () => true, preloaded = false, refreshedData = null }) {
   let listener
   let assigned
+  const refreshRequests = []
   const select = {
     options: [],
     disabled: true,
@@ -53,6 +54,7 @@ function makeHarness({ current, active, currentLabel = "dev", page = "userguide/
   }
   const window = {
     location: {
+      href: `${root}${current.slug}/${page}`,
       pathname: `${root}${current.slug}/${page}`,
       search: "?source=selector",
       hash: "#section",
@@ -64,7 +66,11 @@ function makeHarness({ current, active, currentLabel = "dev", page = "userguide/
       ? { data: () => ({ versions: { current, active } }) }
       : undefined,
   }
-  const fetch = async (url) => {
+  const fetch = async (url, options) => {
+    if (new URL(url).pathname === "/_/addons/") {
+      refreshRequests.push({url: String(url), options})
+      return {ok: Boolean(refreshedData), json: async () => refreshedData}
+    }
     const ok = exists(String(url))
     return { ok, status: ok ? 200 : 404 }
   }
@@ -72,7 +78,7 @@ function makeHarness({ current, active, currentLabel = "dev", page = "userguide/
   if (!preloaded) {
     listener({ detail: { data: () => ({ versions: { current, active } }) } })
   }
-  return { select, get assigned() { return assigned } }
+  return { select, refreshRequests, get assigned() { return assigned } }
 }
 
 const latest = {
@@ -207,4 +213,30 @@ test("disables stable instead of offering a missing release route", () => {
   const page = makeHarness({ current: latest, active: [latest] })
   assert.equal(page.select.options[0].text, "stable")
   assert.equal(page.select.options[0].disabled, true)
+})
+
+test("recovers stable from a stale Addons response with a page-scoped refresh", async () => {
+  const page = makeHarness({
+    current: latest,
+    active: [latest],
+    refreshedData: {versions: {current: latest, active: [latest, stable]}},
+  })
+  assert.equal(page.select.options[0].disabled, true)
+  await new Promise(setImmediate)
+  assert.equal(page.select.options[0].disabled, false)
+  assert.equal(page.refreshRequests.length, 1)
+  const request = page.refreshRequests[0]
+  const url = new URL(request.url)
+  assert.equal(url.origin, "https://docs.example")
+  assert.equal(url.searchParams.get("project-slug"), "spectrochempy-nmr")
+  assert.equal(url.searchParams.get("version-slug"), "latest")
+  assert.equal(url.searchParams.get("url"), `${root}latest/userguide/reading.html`)
+  assert(url.searchParams.has("_nmr_refresh"))
+  assert.equal(request.options.cache, "no-store")
+})
+
+test("does not refresh versions when built stable is already present", async () => {
+  const page = makeHarness({current: latest, active: [latest, stable]})
+  await new Promise(setImmediate)
+  assert.equal(page.refreshRequests.length, 0)
 })
