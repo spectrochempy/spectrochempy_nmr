@@ -47,9 +47,27 @@ It must not be activated or presented as the first stable documentation build.
 
 RTD's automatic stable detection is based on semantic-version-compatible tag
 names. The prefixed `spectrochempy-nmr-v0.2.0` tag must therefore be handled
-explicitly in the dashboard, or a later documentation-bearing package tag
-with the repository's approved naming convention must be used. Existing tags
-must not be rewritten.
+explicitly; the prefix is not a SemVer tag and RTD will not create a stable
+version from it. Existing tags must not be rewritten.
+
+The NMR `stable` version is a real Git branch. The first branch build is
+bootstrapped from a published final tag with only the current selector files
+overlaid, so the release's plugin source and guide content remain unchanged.
+After bootstrap, activate the `stable` branch in the RTD dashboard once. The
+`publish.yml` workflow then advances the branch after each successful final
+PyPI release; release candidates and older reruns cannot move it backwards.
+The Sphinx configuration treats RTD's `stable` build as a release build and
+uses its immutable checked-out commit for source links.
+
+For the initial v0.7.0 bootstrap, run the `Build and publish NMR package`
+workflow manually from `master` with `publish_to=none`,
+`update_docs_stable=true`, and `release_tag=spectrochempy-nmr-v0.7.0`. This
+builds and tests the package but does not publish it. Then activate the new
+`stable` version in RTD; its first documentation build is triggered there.
+
+The version selector shows compact labels (`stable 0.7.0` and `latest dev`)
+while routing stable readers through the managed branch. The long release tag
+remains available as an immutable archive URL.
 
 For historical builds, use a documentation-bearing revision with exact core,
 NMR, Hypercomplex and documentation dependencies. Never substitute `latest`

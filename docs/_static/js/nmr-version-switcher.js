@@ -47,9 +47,21 @@
       (version) => version.active !== false && version.built && !version.hidden && documentationRoot(version),
     );
     const releases = active
-      .filter((version) => version.type === 'tag' && releaseVersion(version))
+      .filter(
+        (version) =>
+          version.slug !== 'stable' &&
+          version.slug !== 'latest' &&
+          releaseVersion(version),
+      )
       .sort(compareReleaseVersions);
-    const latestRelease = releaseVersion(releases[0])?.text;
+    const latestRelease =
+      releaseVersion(releases[0])?.text || container.dataset.stableFallbackVersion;
+    const stableBranch = active.find(
+      (version) => version.slug === 'stable' && version.type === 'branch',
+    );
+    if (stableBranch) {
+      return {...stableBranch, release: latestRelease, available: true};
+    }
     if (releases.length) return {...releases[0], release: latestRelease, available: true};
 
     return {
@@ -74,7 +86,7 @@
 
   function currentVersionLabel(current, stable, latest, stableLabel) {
     if (sameVersion(current, stable)) return stableLabel;
-    if (sameVersion(current, latest) || current.slug === 'latest') return 'latest';
+    if (sameVersion(current, latest) || current.slug === 'latest') return 'latest dev';
     if (current.type === 'external') return `PR #${current.slug}`;
     const release = releaseVersion(current);
     if (release) return release.text;
@@ -139,7 +151,8 @@
       const stable = stableVersion(versions, container);
       const latest = latestVersion(versions, container);
       const release = releaseVersion(stable)?.text || stable.release;
-      const stableLabel = release ? `stable (${release})` : 'stable';
+      const stableLabel = release ? `stable ${release}` : 'stable';
+      const latestLabel = 'latest dev';
       const currentIsStable = sameVersion(current, stable) ||
         Boolean(release && releaseVersion(current)?.text === release);
       const currentIsLatest = sameVersion(current, latest) || current.slug === 'latest';
@@ -158,10 +171,13 @@
       }
       for (const [key, label] of [
         ['stable', stableLabel],
-        ['latest', 'latest'],
+        ['latest', latestLabel],
       ]) {
         const option = new Option(label, key, currentKey === key, currentKey === key);
-        option.title = key === 'stable' ? (stable.slug || stableLabel) : (latest.slug || 'latest');
+        option.title =
+          key === 'stable'
+            ? `Stable documentation (${release || stableLabel})`
+            : 'Latest development documentation';
         option.disabled = key === 'stable' && !stable.available;
         select.add(option);
       }
