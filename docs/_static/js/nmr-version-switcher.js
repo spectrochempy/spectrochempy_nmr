@@ -1,0 +1,185 @@
+(() => {
+  const RELEASE_TAG = /^spectrochempy-nmr-v(\d+)\.(\d+)\.(\d+)$/;
+
+  function documentationRoot(version) {
+    try {
+      const url = new URL(version?.urls?.documentation);
+      if (!['https:', 'http:'].includes(url.protocol)) return null;
+      url.search = '';
+      url.hash = '';
+      if (!url.pathname.endsWith('/')) url.pathname += '/';
+      return url;
+    } catch {
+      return null;
+    }
+  }
+
+  function releaseVersion(version) {
+    const match = String(version?.slug || version?.ref || '').match(RELEASE_TAG);
+    if (!match) return null;
+    return {
+      text: `${match[1]}.${match[2]}.${match[3]}`,
+      tuple: match.slice(1).map(Number),
+    };
+  }
+
+  function compareReleaseVersions(left, right) {
+    const a = releaseVersion(left)?.tuple || [0, 0, 0];
+    const b = releaseVersion(right)?.tuple || [0, 0, 0];
+    for (let index = 0; index < a.length; index += 1) {
+      if (a[index] !== b[index]) return b[index] - a[index];
+    }
+    return 0;
+  }
+
+  function sameVersion(left, right) {
+    if (!left || !right) return false;
+    if (left.slug && right.slug && left.slug === right.slug) return true;
+    const leftUrl = documentationRoot(left);
+    const rightUrl = documentationRoot(right);
+    return Boolean(leftUrl && rightUrl && leftUrl.href === rightUrl.href);
+  }
+
+  function stableVersion(versions, container) {
+    const active = versions.active.filter(
+      (version) => version.active !== false && version.built && !version.hidden && documentationRoot(version),
+    );
+    const releases = active
+      .filter((version) => version.type === 'tag' && releaseVersion(version))
+      .sort(compareReleaseVersions);
+    const latestRelease = releaseVersion(releases[0])?.text;
+    const alias = active.find((version) => version.slug === 'stable');
+    if (alias) return {...alias, release: latestRelease, available: true};
+    if (releases.length) return {...releases[0], release: latestRelease, available: true};
+
+    return {
+      slug: container.dataset.stableFallbackSlug,
+      type: 'tag',
+      available: false,
+      release: container.dataset.stableFallbackVersion,
+      urls: {documentation: container.dataset.stableFallbackUrl},
+    };
+  }
+
+  function latestVersion(versions, container) {
+    return versions.active.find(
+      (version) => version.slug === 'latest' && version.built && !version.hidden && documentationRoot(version),
+    ) || {
+      slug: 'latest',
+      type: 'branch',
+      built: true,
+      urls: {documentation: container.dataset.latestFallbackUrl},
+    };
+  }
+
+  function currentVersionLabel(current, stable, latest, stableLabel) {
+    if (sameVersion(current, stable)) return stableLabel;
+    if (sameVersion(current, latest) || current.slug === 'latest') return 'latest';
+    if (current.type === 'external') return `PR #${current.slug}`;
+    const release = releaseVersion(current);
+    if (release) return release.text;
+    return current.display_name || current.verbose_name || current.slug || 'NMR';
+  }
+
+  function relativePagePath(current) {
+    const currentRoot = documentationRoot(current);
+    const pathname = window.location.pathname;
+    if (currentRoot && pathname.startsWith(currentRoot.pathname)) {
+      return pathname.slice(currentRoot.pathname.length).replace(/^\/+/, '');
+    }
+
+    // RTD PR previews use a build-specific version segment in this route.
+    const marker = '/projects/nmr/';
+    const markerIndex = pathname.indexOf(marker);
+    if (markerIndex >= 0) {
+      const afterProject = pathname.slice(markerIndex + marker.length);
+      const nextSlash = afterProject.indexOf('/');
+      return nextSlash < 0 ? '' : afterProject.slice(nextSlash + 1);
+    }
+    return pathname.replace(/^\/+/, '');
+  }
+
+  async function pageExists(url) {
+    try {
+      let response = await fetch(url, {method: 'HEAD', cache: 'no-store', redirect: 'follow'});
+      if (response.status === 405 || response.status === 501) {
+        response = await fetch(url, {method: 'GET', cache: 'no-store', redirect: 'follow'});
+      }
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async function navigateToVersion(target, current) {
+    const root = documentationRoot(target);
+    if (!root) return;
+
+    const relativePath = relativePagePath(current);
+    const candidate = new URL(relativePath || 'index.html', root);
+    if (await pageExists(candidate)) {
+      candidate.search = window.location.search;
+      candidate.hash = window.location.hash;
+      window.location.assign(candidate.href);
+      return;
+    }
+
+    window.location.assign(root.href);
+  }
+
+  function populate(data) {
+    const versions = data?.versions;
+    if (!versions?.current || !Array.isArray(versions.active)) return;
+
+    document.querySelectorAll('.nmr-version-switcher').forEach((container) => {
+      const select = container.querySelector('select');
+      if (!select) return;
+
+      const current = versions.current;
+      const stable = stableVersion(versions, container);
+      const latest = latestVersion(versions, container);
+      const release = releaseVersion(stable)?.text || stable.release;
+      const stableLabel = release ? `stable (${release})` : 'stable';
+      const currentIsStable = sameVersion(current, stable);
+      const currentIsLatest = sameVersion(current, latest) || current.slug === 'latest';
+      const currentKey = currentIsStable ? 'stable' : currentIsLatest ? 'latest' : 'current';
+      const currentLabel = currentVersionLabel(current, stable, latest, stableLabel);
+      const targets = new Map([
+        ['stable', stable],
+        ['latest', latest],
+      ]);
+
+      select.replaceChildren();
+      if (currentKey === 'current') {
+        const currentOption = new Option(currentLabel, 'current', true, true);
+        currentOption.disabled = true;
+        select.add(currentOption);
+      }
+      for (const [key, label] of [
+        ['stable', stableLabel],
+        ['latest', 'latest'],
+      ]) {
+        const option = new Option(label, key, currentKey === key, currentKey === key);
+        option.title = key === 'stable' ? (stable.slug || stableLabel) : (latest.slug || 'latest');
+        option.disabled = key === 'stable' && !stable.available;
+        select.add(option);
+      }
+
+      select.title = `NMR documentation version: ${currentLabel}`;
+      select.disabled = false;
+      select.onchange = () => {
+        const target = targets.get(select.value);
+        if (target) void navigateToVersion(target, current);
+      };
+      document.documentElement.classList.add('nmr-version-switcher-ready');
+    });
+  }
+
+  document.addEventListener('readthedocs-addons-data-ready', (event) => {
+    try {
+      populate(event.detail.data());
+    } catch {
+      // Leave the native Read the Docs flyout available if its data is invalid.
+    }
+  });
+})();

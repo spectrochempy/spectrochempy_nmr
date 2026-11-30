@@ -27,11 +27,6 @@ github_ref = os.environ.get("NMR_DOCS_GITHUB_REF", "").strip() or (
 )
 version = spectrochempy_nmr.NMRPlugin.version if _release_build else "Unreleased"
 release = version
-_header_version = (
-    "dev"
-    if os.environ.get("READTHEDOCS_VERSION") == "latest" or not _release_build
-    else version
-)
 language = "en"
 master_doc = "index"
 source_suffix = ".rst"
@@ -70,6 +65,12 @@ if _release_build:
         core_docs_version,
     ):
         raise RuntimeError("release builds require a fixed NMR_CORE_DOCS_URL")
+
+_nmr_docs_root_url = "https://www.spectrochempy.fr/projects/nmr/"
+_nmr_stable_fallback_version = os.environ.get(
+    "NMR_DOCS_STABLE_VERSION", spectrochempy_nmr.NMRPlugin.version
+).strip()
+_nmr_stable_fallback_slug = f"spectrochempy-nmr-v{_nmr_stable_fallback_version}"
 
 extensions = [
     "sphinx.ext.autodoc",
@@ -143,8 +144,8 @@ html_css_files = ["css/nmr.css"]
 html_sidebars = {"index": ["sidebar-home.html"]}
 html_theme_options = {
     "navbar_align": "left",
-    "logo": {"text": f"NMR {_header_version}"},
-    "navbar_start": ["navbar-logo"],
+    "logo": {"text": "NMR"},
+    "navbar_start": ["navbar-logo", "nmr-version-switcher"],
     "navbar_end": ["theme-switcher", "navbar-icon-links"],
     "navbar_persistent": ["search-button-field"],
     "header_links_before_dropdown": 6,
@@ -169,6 +170,11 @@ html_theme_options = {
 }
 html_context = {
     "core_docs_url": core_docs_url,
+    "nmr_docs_root_url": _nmr_docs_root_url,
+    "nmr_stable_fallback_slug": _nmr_stable_fallback_slug,
+    "nmr_stable_fallback_version": _nmr_stable_fallback_version,
+    "nmr_stable_fallback_url": (f"{_nmr_docs_root_url}{_nmr_stable_fallback_slug}/"),
+    "nmr_latest_fallback_url": f"{_nmr_docs_root_url}latest/",
     "default_mode": "light",
     "display_github": True,
     "github_user": "spectrochempy",
@@ -255,4 +261,5 @@ def setup(app):
             break
     app.connect("builder-inited", _refresh_gallery_sources, priority=495)
     app.add_js_file("fold-notebook-input.js", defer="defer")
+    app.add_js_file("js/nmr-version-switcher.js", defer="defer")
     app.connect("html-page-context", _set_section_title)
