@@ -99,6 +99,12 @@ const oldReleaseTag = {
   built: true,
   urls: { documentation: `${root}spectrochempy-nmr-v0.6.0/` },
 }
+const semverBranch = {
+  slug: "0.8.0",
+  type: "branch",
+  built: true,
+  urls: { documentation: `${root}0.8.0/` },
+}
 
 test("uses the managed stable branch rather than a possibly stale active tag", async () => {
   const page = makeHarness({
@@ -184,6 +190,17 @@ test("uses the final release tag until the managed branch is available", () => {
   const page = makeHarness({ current: latest, active: [latest, currentReleaseTag] })
   assert.equal(page.select.options[0].text, "stable")
   assert.equal(page.select.options[0].disabled, false)
+})
+
+test("does not treat a SemVer-named branch as a stable release tag", async () => {
+  const page = makeHarness({ current: latest, active: [latest, semverBranch, oldReleaseTag] })
+  page.select.value = "stable"
+  page.select.onchange()
+  await new Promise(setImmediate)
+  assert.equal(
+    page.assigned,
+    `${root}spectrochempy-nmr-v0.6.0/userguide/reading.html?source=selector#section`,
+  )
 })
 
 test("disables stable instead of offering a missing release route", () => {

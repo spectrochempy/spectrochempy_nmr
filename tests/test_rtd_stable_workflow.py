@@ -70,7 +70,9 @@ def _commit_and_tag(cwd: Path, version: str, *, selector: bool) -> str:
     return tag
 
 
-def _run_sync(cwd: Path, tag: str) -> subprocess.CompletedProcess[str]:
+def _run_sync(
+    cwd: Path, tag: str, *, published: str | None = None
+) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env.update(
         {
@@ -81,7 +83,18 @@ def _run_sync(cwd: Path, tag: str) -> subprocess.CompletedProcess[str]:
         }
     )
     return subprocess.run(
-        [sys.executable, str(SCRIPT), "--release-tag", tag],
+        [
+            sys.executable,
+            "-c",
+            "import runpy, sys; "
+            "module = runpy.run_path(sys.argv[1]); "
+            "main = module['main']; "
+            "main.__globals__['_latest_published_version'] = lambda: sys.argv[3]; "
+            "sys.exit(main(['--release-tag', sys.argv[2]]))",
+            str(SCRIPT),
+            tag,
+            published or tag.removeprefix("spectrochempy-nmr-v"),
+        ],
         cwd=cwd,
         env=env,
         capture_output=True,
@@ -169,6 +182,22 @@ def test_pypi_latest_ignores_prereleases_and_yanked_files(
     monkeypatch.setattr(updater, "urlopen", lambda *_args, **_kwargs: payload)
 
     assert updater._latest_published_version() == "0.7.0"
+
+
+def test_automatic_run_cannot_advance_to_a_release_older_than_pypi_latest(
+    release_repository: Path,
+):
+    repo = release_repository
+    assert _run_sync(repo, "spectrochempy-nmr-v0.7.0").returncode == 0
+    stable_before = _git(repo, "ls-remote", "origin", "refs/heads/stable")
+    _git(repo, "checkout", "master")
+    _commit_and_tag(repo, "0.8.0", selector=True)
+
+    stale = _run_sync(repo, "spectrochempy-nmr-v0.8.0", published="0.9.0")
+
+    assert stale.returncode == 1
+    assert "latest final PyPI release (0.9.0)" in stale.stderr
+    assert _git(repo, "ls-remote", "origin", "refs/heads/stable") == stable_before
 
 
 def test_final_release_advances_stable_and_retries_are_idempotent(

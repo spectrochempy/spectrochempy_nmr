@@ -58,6 +58,8 @@ After bootstrap, activate the `stable` branch in the RTD dashboard once at
 RTD builds the version when it is activated. The `publish.yml` workflow then
 advances the branch after each successful final PyPI release; release
 candidates and older reruns cannot move it backwards.
+Every update, automatic or manual, verifies that the requested tag is the
+latest non-yanked final release on PyPI before changing the branch.
 The Sphinx configuration treats RTD's `stable` build as a release build and
 uses its immutable checked-out commit for source links.
 

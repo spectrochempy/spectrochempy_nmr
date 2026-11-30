@@ -49,6 +49,7 @@
     const releases = active
       .filter(
         (version) =>
+          version.type === 'tag' &&
           version.slug !== 'stable' &&
           version.slug !== 'latest' &&
           releaseVersion(version),

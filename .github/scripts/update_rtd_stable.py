@@ -245,13 +245,12 @@ def update_stable(
 
     version, release_commit = _check_tag(remote, tag)
     candidate = _version_tuple(version)
-    if manual_bootstrap:
-        latest_published = _latest_published_version()
-        if version != latest_published:
-            raise StableUpdateError(
-                f"Manual stable bootstrap must use the latest final PyPI release "
-                f"({latest_published}), not {version}."
-            )
+    latest_published = _latest_published_version()
+    if version != latest_published:
+        raise StableUpdateError(
+            f"Stable documentation must use the latest final PyPI release "
+            f"({latest_published}), not {version}."
+        )
     stable_sha = _stable_sha(remote, branch)
     source_ref = f"refs/remotes/{remote}/{source_branch}"
 
