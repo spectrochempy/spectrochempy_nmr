@@ -68,9 +68,10 @@ builds and tests the package but does not publish it. Then activate the new
 `stable` version at the dashboard URL above; its first documentation build is
 triggered there.
 
-The version selector shows compact labels (`stable 0.7.0` and `latest dev`)
-while routing stable readers through the managed branch. The long release tag
-remains available as an immutable archive URL.
+The version selector shows the compact release number on stable pages (e.g.
+`0.7.0`) and a short development label (`latest dev`), while routing stable
+readers through the managed branch. The long release tag remains available as
+an immutable archive URL.
 
 For historical builds, use a documentation-bearing revision with exact core,
 NMR, Hypercomplex and documentation dependencies. Never substitute `latest`

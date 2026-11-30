@@ -76,9 +76,6 @@ if _release_build:
         raise RuntimeError("release builds require a fixed NMR_CORE_DOCS_URL")
 
 _nmr_docs_root_url = "https://www.spectrochempy.fr/projects/nmr/"
-_nmr_stable_fallback_version = os.environ.get(
-    "NMR_DOCS_STABLE_VERSION", spectrochempy_nmr.NMRPlugin.version
-).strip()
 _nmr_stable_fallback_slug = "stable"
 
 extensions = [
@@ -181,7 +178,6 @@ html_context = {
     "core_docs_url": core_docs_url,
     "nmr_docs_root_url": _nmr_docs_root_url,
     "nmr_stable_fallback_slug": _nmr_stable_fallback_slug,
-    "nmr_stable_fallback_version": _nmr_stable_fallback_version,
     "nmr_stable_fallback_url": (f"{_nmr_docs_root_url}{_nmr_stable_fallback_slug}/"),
     "nmr_latest_fallback_url": f"{_nmr_docs_root_url}latest/",
     "nmr_version_label": _nmr_version_label,

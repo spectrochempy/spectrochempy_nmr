@@ -54,21 +54,18 @@
           releaseVersion(version),
       )
       .sort(compareReleaseVersions);
-    const latestRelease =
-      releaseVersion(releases[0])?.text || container.dataset.stableFallbackVersion;
     const stableBranch = active.find(
       (version) => version.slug === 'stable' && version.type === 'branch',
     );
     if (stableBranch) {
-      return {...stableBranch, release: latestRelease, available: true};
+      return {...stableBranch, available: true};
     }
-    if (releases.length) return {...releases[0], release: latestRelease, available: true};
+    if (releases.length) return {...releases[0], available: true};
 
     return {
       slug: container.dataset.stableFallbackSlug,
       type: 'tag',
       available: false,
-      release: container.dataset.stableFallbackVersion,
       urls: {documentation: container.dataset.stableFallbackUrl},
     };
   }
@@ -86,7 +83,7 @@
 
   function currentVersionLabel(current, stable, latest, container) {
     if (sameVersion(current, stable)) {
-      return container.dataset.currentVersionLabel || stable.release || 'stable';
+      return container.dataset.currentVersionLabel || 'stable';
     }
     if (sameVersion(current, latest) || current.slug === 'latest') {
       const buildLabel = container.dataset.currentVersionLabel || 'dev';
@@ -155,9 +152,7 @@
       const current = versions.current;
       const stable = stableVersion(versions, container);
       const latest = latestVersion(versions, container);
-      const release = releaseVersion(stable)?.text || stable.release;
-      const currentIsStable = sameVersion(current, stable) ||
-        Boolean(release && releaseVersion(current)?.text === release);
+      const currentIsStable = sameVersion(current, stable);
       const currentIsLatest = sameVersion(current, latest) || current.slug === 'latest';
       const currentKey = currentIsStable ? 'stable' : currentIsLatest ? 'latest' : 'current';
       const currentLabel = currentVersionLabel(current, stable, latest, container);
