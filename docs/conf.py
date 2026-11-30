@@ -35,6 +35,7 @@ github_ref = os.environ.get("NMR_DOCS_GITHUB_REF", "").strip() or (
 )
 version = spectrochempy_nmr.NMRPlugin.version if _release_build else "Unreleased"
 release = version
+_nmr_version_label = version if _release_build else "dev"
 language = "en"
 master_doc = "index"
 source_suffix = ".rst"
@@ -183,6 +184,7 @@ html_context = {
     "nmr_stable_fallback_version": _nmr_stable_fallback_version,
     "nmr_stable_fallback_url": (f"{_nmr_docs_root_url}{_nmr_stable_fallback_slug}/"),
     "nmr_latest_fallback_url": f"{_nmr_docs_root_url}latest/",
+    "nmr_version_label": _nmr_version_label,
     "default_mode": "light",
     "display_github": True,
     "github_user": "spectrochempy",

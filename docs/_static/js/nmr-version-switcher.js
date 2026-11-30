@@ -84,9 +84,14 @@
     };
   }
 
-  function currentVersionLabel(current, stable, latest, stableLabel) {
-    if (sameVersion(current, stable)) return stableLabel;
-    if (sameVersion(current, latest) || current.slug === 'latest') return 'latest dev';
+  function currentVersionLabel(current, stable, latest, container) {
+    if (sameVersion(current, stable)) {
+      return container.dataset.currentVersionLabel || stable.release || 'stable';
+    }
+    if (sameVersion(current, latest) || current.slug === 'latest') {
+      const buildLabel = container.dataset.currentVersionLabel || 'dev';
+      return buildLabel === 'dev' ? 'latest dev' : buildLabel;
+    }
     if (current.type === 'external') return `PR #${current.slug}`;
     const release = releaseVersion(current);
     if (release) return release.text;
@@ -151,13 +156,11 @@
       const stable = stableVersion(versions, container);
       const latest = latestVersion(versions, container);
       const release = releaseVersion(stable)?.text || stable.release;
-      const stableLabel = release ? `stable ${release}` : 'stable';
-      const latestLabel = 'latest dev';
       const currentIsStable = sameVersion(current, stable) ||
         Boolean(release && releaseVersion(current)?.text === release);
       const currentIsLatest = sameVersion(current, latest) || current.slug === 'latest';
       const currentKey = currentIsStable ? 'stable' : currentIsLatest ? 'latest' : 'current';
-      const currentLabel = currentVersionLabel(current, stable, latest, stableLabel);
+      const currentLabel = currentVersionLabel(current, stable, latest, container);
       const targets = new Map([
         ['stable', stable],
         ['latest', latest],
@@ -170,13 +173,13 @@
         select.add(currentOption);
       }
       for (const [key, label] of [
-        ['stable', stableLabel],
-        ['latest', latestLabel],
+        ['stable', currentKey === 'stable' ? currentLabel : 'stable'],
+        ['latest', currentKey === 'latest' ? currentLabel : 'latest dev'],
       ]) {
         const option = new Option(label, key, currentKey === key, currentKey === key);
         option.title =
           key === 'stable'
-            ? `Stable documentation (${release || stableLabel})`
+            ? 'Stable documentation'
             : 'Latest development documentation';
         option.disabled = key === 'stable' && !stable.available;
         select.add(option);
