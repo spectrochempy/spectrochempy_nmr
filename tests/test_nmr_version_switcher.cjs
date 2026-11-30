@@ -1,0 +1,164 @@
+const assert = require("node:assert/strict")
+const fs = require("node:fs")
+const path = require("node:path")
+const test = require("node:test")
+const vm = require("node:vm")
+
+const source = fs.readFileSync(
+  path.join(__dirname, "../docs/_static/js/nmr-version-switcher.js"),
+  "utf8",
+)
+const root = "https://docs.example/projects/nmr/"
+
+class Option {
+  constructor(text, value, defaultSelected = false, selected = false) {
+    Object.assign(this, { text, value, defaultSelected, selected, disabled: false, title: "" })
+  }
+}
+
+function makeHarness({ current, active, currentLabel = "dev", page = "userguide/reading.html", exists = () => true, preloaded = false }) {
+  let listener
+  let assigned
+  const select = {
+    options: [],
+    disabled: true,
+    value: "",
+    replaceChildren() {
+      this.options = []
+    },
+    add(option) {
+      this.options.push(option)
+      if (option.selected) this.value = option.value
+    },
+  }
+  const container = {
+    dataset: {
+      stableFallbackSlug: "stable",
+      stableFallbackUrl: `${root}stable/`,
+      latestFallbackUrl: `${root}latest/`,
+      currentVersionLabel: currentLabel,
+    },
+    querySelector() {
+      return select
+    },
+  }
+  const document = {
+    addEventListener(_name, callback) {
+      listener = callback
+    },
+    querySelectorAll() {
+      return [container]
+    },
+    documentElement: { classList: { add() {} } },
+  }
+  const window = {
+    location: {
+      pathname: `${root}${current.slug}/${page}`,
+      search: "?source=selector",
+      hash: "#section",
+      assign(url) {
+        assigned = url
+      },
+    },
+    ReadTheDocsEventData: preloaded
+      ? { data: () => ({ versions: { current, active } }) }
+      : undefined,
+  }
+  const fetch = async (url) => {
+    const ok = exists(String(url))
+    return { ok, status: ok ? 200 : 404 }
+  }
+  vm.runInNewContext(source, { document, window, URL, Option, fetch, Map, String, Array })
+  if (!preloaded) {
+    listener({ detail: { data: () => ({ versions: { current, active } }) } })
+  }
+  return { select, get assigned() { return assigned } }
+}
+
+const latest = {
+  slug: "latest",
+  type: "branch",
+  built: true,
+  urls: { documentation: `${root}latest/` },
+}
+const stable = {
+  slug: "stable",
+  type: "branch",
+  built: true,
+  urls: { documentation: `${root}stable/` },
+}
+const currentReleaseTag = {
+  slug: "spectrochempy-nmr-v0.7.0",
+  type: "tag",
+  built: true,
+  urls: { documentation: `${root}spectrochempy-nmr-v0.7.0/` },
+}
+const oldReleaseTag = {
+  slug: "spectrochempy-nmr-v0.6.0",
+  type: "tag",
+  built: true,
+  urls: { documentation: `${root}spectrochempy-nmr-v0.6.0/` },
+}
+
+test("uses the managed stable branch rather than a possibly stale active tag", async () => {
+  const page = makeHarness({
+    current: latest,
+    active: [latest, stable, currentReleaseTag, oldReleaseTag],
+    preloaded: true,
+  })
+  assert.equal(page.select.value, "latest")
+  assert.deepEqual(page.select.options.map((option) => option.text), ["stable", "latest dev"])
+  assert.equal(page.select.options[0].disabled, false)
+
+  page.select.value = "stable"
+  page.select.onchange()
+  await new Promise(setImmediate)
+  assert.equal(page.assigned, `${root}stable/userguide/reading.html?source=selector#section`)
+})
+
+test("shows the stable branch's own compact release label", () => {
+  const page = makeHarness({
+    current: stable,
+    active: [latest, stable, currentReleaseTag, oldReleaseTag],
+    currentLabel: "0.7.0",
+  })
+  assert.equal(page.select.value, "stable")
+  assert.deepEqual(page.select.options.map((option) => option.text), ["0.7.0", "latest dev"])
+})
+
+test("does not mark an older tag page as the managed stable version", () => {
+  const page = makeHarness({
+    current: oldReleaseTag,
+    active: [latest, stable, oldReleaseTag],
+    currentLabel: "0.6.0",
+  })
+  assert.equal(page.select.value, "current")
+  assert.equal(page.select.options[0].text, "0.6.0")
+  assert.equal(page.select.options[0].disabled, true)
+  assert.equal(page.select.options[1].text, "stable")
+})
+
+test("falls back to the stable home when the latest-only page is missing", async () => {
+  const page = makeHarness({
+    current: latest,
+    active: [latest, stable, currentReleaseTag],
+    page: "userguide/topspin_analysis.html",
+    exists: (url) => !url.endsWith("topspin_analysis.html"),
+  })
+  page.select.value = "stable"
+  page.select.onchange()
+  await new Promise(setImmediate)
+  assert.equal(page.assigned, `${root}stable/`)
+})
+
+test("uses the final release tag until the managed branch is available", () => {
+  const page = makeHarness({ current: latest, active: [latest, currentReleaseTag] })
+  assert.equal(page.select.options[0].text, "stable")
+  assert.equal(page.select.options[0].disabled, false)
+})
+
+test("disables stable instead of offering a missing release route", () => {
+  const page = makeHarness({ current: latest, active: [latest] })
+  assert.equal(page.select.options[0].text, "stable")
+  assert.equal(page.select.options[0].disabled, true)
+})
