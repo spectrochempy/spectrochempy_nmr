@@ -48,8 +48,6 @@
       .filter((version) => version.type === 'tag' && releaseVersion(version))
       .sort(compareReleaseVersions);
     const latestRelease = releaseVersion(releases[0])?.text;
-    const alias = active.find((version) => version.slug === 'stable');
-    if (alias) return {...alias, release: latestRelease, available: true};
     if (releases.length) return {...releases[0], release: latestRelease, available: true};
 
     return {
