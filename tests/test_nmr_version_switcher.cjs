@@ -166,6 +166,20 @@ test("falls back to the stable home when the latest-only page is missing", async
   assert.equal(page.assigned, `${root}stable/`)
 })
 
+test("falls back to the latest home when a stable-only page is missing", async () => {
+  const page = makeHarness({
+    current: stable,
+    active: [latest, stable, currentReleaseTag],
+    currentLabel: "0.7.0",
+    page: "userguide/release_only.html",
+    exists: (url) => !url.endsWith("release_only.html"),
+  })
+  page.select.value = "latest"
+  page.select.onchange()
+  await new Promise(setImmediate)
+  assert.equal(page.assigned, `${root}latest/`)
+})
+
 test("uses the final release tag until the managed branch is available", () => {
   const page = makeHarness({ current: latest, active: [latest, currentReleaseTag] })
   assert.equal(page.select.options[0].text, "stable")
