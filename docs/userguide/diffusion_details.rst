@@ -1,5 +1,5 @@
-PFG measurement conventions and reference
-=========================================
+PFG and DOSY measurement conventions
+====================================
 
 Start with :doc:`diffusion_pfg` for the executable recipe.
 
@@ -39,39 +39,17 @@ once, including on older Core versions that phase during FFT. Each call
 starts from the original SER. Phase and integration choices are recorded in
 the spectra and fitted curves' diffusion metadata.
 
-PEG 600 comparison
--------------------
-
-The public acquisition is ``nmrdata/bruker/tests/nmr/relax/102``. The
-historical qualification is available in `NMR PR 107
-<https://github.com/spectrochempy/spectrochempy_nmr/pull/107>`_. It reconstructed
-the twelve b values to within 8.34 × 10⁻⁶ relative to the exported table.
-Using the same exported b grid and fitting method for both area series,
-the residual difference in D was +0.351% in the first band. This compares two
-processing results for the same acquisition, not a certified diffusion standard.
-
-The new public recipe reads that exported table directly. With its inclusive
-nearest-bin integration and a 65,536-point F2 transform, the first band gives
-approximately 7.59 × 10⁻¹² m²/s, about +0.36% relative to the archived TopSpin
-value 7.559092 × 10⁻¹² m²/s. The different numerical fit settings and bin
-selection need not reproduce every digit of the historical script.
-The original processed spectrum is unavailable, so the historical integration
-rule and exact source of the remaining difference are unresolved.
-
 DOSY inversion
 ---------------
 
 Start with :doc:`diffusion_dosy` for the experimental map recipe.
 
-The DOSY recipe applies the same 1 Hz exponential F2 apodization to all
-rows before the FFT. On PEG 600, the RMS after removing a straight
-background in 73.8–73.3 ppm falls from 23.04 to 10.05 signal units across
-the twelve rows. The monoexponential D in 72.649–72.916 ppm changes from
-7.58610 × 10⁻¹² to 7.58665 × 10⁻¹² m²/s (+0.0074%). These are comparisons
-for this acquisition and window, not an uncertainty estimate. Apodization
-correlates noise and broadens lines; increasing it can mix nearby signals
-and change finite-window areas. No per-row rescaling is applied.
-The PFG reference recipe keeps ``lb=0`` for its archived comparison.
+The DOSY recipe applies the same 1 Hz exponential F2 apodization to all rows
+before the FFT. Keep it consistent across the series. Apodization correlates
+noise and broadens lines; increasing it can mix nearby signals and change
+finite-window areas. No per-row rescaling is applied. The PFG coefficient
+recipe leaves this windowing off by default; do not compare the two recipes as
+if they used identical processing.
 
 For each ppm column, the map fits nonnegative amplitudes on a uniform
 logarithmic D grid with K(b, D) = exp(-b D). The objective is
