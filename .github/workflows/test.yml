@@ -30,6 +30,12 @@ jobs:
         run: python -m pip install "pre-commit==4.6.2"
       - name: Run standalone hooks
         run: pre-commit run --all-files --show-diff-on-failure
+      - name: Test documentation version switcher
+        run: node --test tests/test_nmr_version_switcher.cjs
+      - name: Test stable documentation release workflow
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_rtd_stable_workflow.py
 
   artifacts:
     runs-on: ubuntu-latest

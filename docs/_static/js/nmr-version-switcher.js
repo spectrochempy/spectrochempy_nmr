@@ -47,16 +47,26 @@
       (version) => version.active !== false && version.built && !version.hidden && documentationRoot(version),
     );
     const releases = active
-      .filter((version) => version.type === 'tag' && releaseVersion(version))
+      .filter(
+        (version) =>
+          version.type === 'tag' &&
+          version.slug !== 'stable' &&
+          version.slug !== 'latest' &&
+          releaseVersion(version),
+      )
       .sort(compareReleaseVersions);
-    const latestRelease = releaseVersion(releases[0])?.text;
-    if (releases.length) return {...releases[0], release: latestRelease, available: true};
+    const stableBranch = active.find(
+      (version) => version.slug === 'stable' && version.type === 'branch',
+    );
+    if (stableBranch) {
+      return {...stableBranch, available: true};
+    }
+    if (releases.length) return {...releases[0], available: true};
 
     return {
       slug: container.dataset.stableFallbackSlug,
       type: 'tag',
       available: false,
-      release: container.dataset.stableFallbackVersion,
       urls: {documentation: container.dataset.stableFallbackUrl},
     };
   }
@@ -72,9 +82,14 @@
     };
   }
 
-  function currentVersionLabel(current, stable, latest, stableLabel) {
-    if (sameVersion(current, stable)) return stableLabel;
-    if (sameVersion(current, latest) || current.slug === 'latest') return 'latest';
+  function currentVersionLabel(current, stable, latest, container) {
+    if (sameVersion(current, stable)) {
+      return container.dataset.currentVersionLabel || 'stable';
+    }
+    if (sameVersion(current, latest) || current.slug === 'latest') {
+      const buildLabel = container.dataset.currentVersionLabel || 'dev';
+      return buildLabel === 'dev' ? 'latest dev' : buildLabel;
+    }
     if (current.type === 'external') return `PR #${current.slug}`;
     const release = releaseVersion(current);
     if (release) return release.text;
@@ -138,13 +153,10 @@
       const current = versions.current;
       const stable = stableVersion(versions, container);
       const latest = latestVersion(versions, container);
-      const release = releaseVersion(stable)?.text || stable.release;
-      const stableLabel = release ? `stable (${release})` : 'stable';
-      const currentIsStable = sameVersion(current, stable) ||
-        Boolean(release && releaseVersion(current)?.text === release);
+      const currentIsStable = sameVersion(current, stable);
       const currentIsLatest = sameVersion(current, latest) || current.slug === 'latest';
       const currentKey = currentIsStable ? 'stable' : currentIsLatest ? 'latest' : 'current';
-      const currentLabel = currentVersionLabel(current, stable, latest, stableLabel);
+      const currentLabel = currentVersionLabel(current, stable, latest, container);
       const targets = new Map([
         ['stable', stable],
         ['latest', latest],
@@ -157,11 +169,14 @@
         select.add(currentOption);
       }
       for (const [key, label] of [
-        ['stable', stableLabel],
-        ['latest', 'latest'],
+        ['stable', currentKey === 'stable' ? currentLabel : 'stable'],
+        ['latest', currentKey === 'latest' ? currentLabel : 'latest dev'],
       ]) {
         const option = new Option(label, key, currentKey === key, currentKey === key);
-        option.title = key === 'stable' ? (stable.slug || stableLabel) : (latest.slug || 'latest');
+        option.title =
+          key === 'stable'
+            ? 'Stable documentation'
+            : 'Latest development documentation';
         option.disabled = key === 'stable' && !stable.available;
         select.add(option);
       }

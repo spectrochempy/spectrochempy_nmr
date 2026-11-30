@@ -77,7 +77,7 @@ body,
 }
 
 .nmr-version-switcher select {
-  max-width: 8rem;
+  max-width: 9rem;
   padding: 0.35rem 0.5rem;
   border: 1px solid rgba(255, 255, 255, 0.65);
   border-radius: 0.3rem;
@@ -103,7 +103,7 @@ html.nmr-version-switcher-ready readthedocs-flyout {
 
 @media (max-width: 575px) {
   .nmr-version-switcher select {
-    max-width: 6.5rem;
+    max-width: 7rem;
     padding: 0.3rem 0.35rem;
     font-size: 0.75rem;
   }
