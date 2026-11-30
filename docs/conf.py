@@ -19,19 +19,23 @@ import spectrochempy  # noqa: E402
 import spectrochempy_nmr  # noqa: E402
 
 _rtd_tag = os.environ.get("READTHEDOCS_GIT_IDENTIFIER", "")
+_rtd_version = os.environ.get("READTHEDOCS_VERSION", "")
 _release_tag = f"spectrochempy-nmr-v{spectrochempy_nmr.NMRPlugin.version}"
 _tagged_release = _rtd_tag == _release_tag
-_release_build = bool(os.environ.get("NMR_DOCS_RELEASE")) or _tagged_release
+_stable_build = _rtd_version == "stable"
+_release_build = (
+    bool(os.environ.get("NMR_DOCS_RELEASE")) or _tagged_release or _stable_build
+)
 github_ref = os.environ.get("NMR_DOCS_GITHUB_REF", "").strip() or (
-    _rtd_tag if _tagged_release else "master"
+    _rtd_tag
+    if _tagged_release
+    else os.environ.get("READTHEDOCS_GIT_COMMIT_HASH", "")
+    if _stable_build
+    else "master"
 )
 version = spectrochempy_nmr.NMRPlugin.version if _release_build else "Unreleased"
 release = version
-_header_version = (
-    "dev"
-    if os.environ.get("READTHEDOCS_VERSION") == "latest" or not _release_build
-    else version
-)
+_nmr_version_label = version if _release_build else "dev"
 language = "en"
 master_doc = "index"
 source_suffix = ".rst"
@@ -52,7 +56,7 @@ core_docs_url = os.environ.get(
     "NMR_CORE_DOCS_URL",
     (
         "https://www.spectrochempy.fr/1.4.0/"
-        if _tagged_release
+        if _tagged_release or _stable_build
         else "https://www.spectrochempy.fr/latest/"
     ),
 ).rstrip("/")
@@ -70,6 +74,9 @@ if _release_build:
         core_docs_version,
     ):
         raise RuntimeError("release builds require a fixed NMR_CORE_DOCS_URL")
+
+_nmr_docs_root_url = "https://www.spectrochempy.fr/projects/nmr/"
+_nmr_stable_fallback_slug = "stable"
 
 extensions = [
     "sphinx.ext.autodoc",
@@ -143,8 +150,8 @@ html_css_files = ["css/nmr.css"]
 html_sidebars = {"index": ["sidebar-home.html"]}
 html_theme_options = {
     "navbar_align": "left",
-    "logo": {"text": f"NMR {_header_version}"},
-    "navbar_start": ["navbar-logo"],
+    "logo": {"text": "NMR"},
+    "navbar_start": ["navbar-logo", "nmr-version-switcher"],
     "navbar_end": ["theme-switcher", "navbar-icon-links"],
     "navbar_persistent": ["search-button-field"],
     "header_links_before_dropdown": 6,
@@ -169,6 +176,11 @@ html_theme_options = {
 }
 html_context = {
     "core_docs_url": core_docs_url,
+    "nmr_docs_root_url": _nmr_docs_root_url,
+    "nmr_stable_fallback_slug": _nmr_stable_fallback_slug,
+    "nmr_stable_fallback_url": (f"{_nmr_docs_root_url}{_nmr_stable_fallback_slug}/"),
+    "nmr_latest_fallback_url": f"{_nmr_docs_root_url}latest/",
+    "nmr_version_label": _nmr_version_label,
     "default_mode": "light",
     "display_github": True,
     "github_user": "spectrochempy",
@@ -255,4 +267,5 @@ def setup(app):
             break
     app.connect("builder-inited", _refresh_gallery_sources, priority=495)
     app.add_js_file("fold-notebook-input.js", defer="defer")
+    app.add_js_file("js/nmr-version-switcher.js", defer="defer")
     app.connect("html-page-context", _set_section_title)

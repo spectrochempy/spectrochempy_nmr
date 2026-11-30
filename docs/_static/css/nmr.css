@@ -2,9 +2,9 @@
  * SpectroChemPy NMR variation of the core pydata-sphinx-theme overlay.
  *
  * The layout selectors below are a deliberately small, reviewed subset of
- * spectrochempy/docs/_static/css/pydata-scpy.css. The NMR identity changes
- * only the brand/accent palette; it does not import the core checkout or copy
- * the core version-switcher implementation.
+ * spectrochempy/docs/_static/css/pydata-scpy.css. The NMR selector follows the
+ * Core component pattern but uses the standalone plugin's identity and RTD
+ * version routes.
  */
 :root {
   --scp-header-green: #32856b;
@@ -74,6 +74,39 @@ body,
 
 .navbar-nav > .nav-item > .nav-link {
   font-weight: 650;
+}
+
+.nmr-version-switcher select {
+  max-width: 9rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 0.3rem;
+  background: var(--scp-header-green);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.nmr-version-switcher select:disabled {
+  cursor: default;
+}
+
+.nmr-version-switcher select:focus-visible {
+  outline: 2px solid #ffe08a;
+  outline-offset: 2px;
+}
+
+html.nmr-version-switcher-ready readthedocs-flyout {
+  display: none !important;
+}
+
+@media (max-width: 575px) {
+  .nmr-version-switcher select {
+    max-width: 7rem;
+    padding: 0.3rem 0.35rem;
+    font-size: 0.75rem;
+  }
 }
 
 .bd-sidebar-primary {
