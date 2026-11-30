@@ -70,6 +70,13 @@ builds and tests the package but does not publish it. Then activate the new
 `stable` version at the dashboard URL above; its first documentation build is
 triggered there.
 
+Before running the bootstrap, configure the repository Actions secret
+`RTD_STABLE_PUSH_TOKEN` with a dedicated GitHub fine-grained token restricted
+to this repository, with **Contents** and **Workflows** read/write permissions.
+The built-in `GITHUB_TOKEN` cannot create the branch from the older release
+tree because that tree contains workflow files. Only the stable-update job
+uses the dedicated token; it also permits the push to reach the RTD webhook.
+
 The version selector shows the compact release number on stable pages (e.g.
 `0.7.0`) and a short development label (`latest dev`), while routing stable
 readers through the managed branch. The long release tag remains available as

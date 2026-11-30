@@ -169,14 +169,25 @@ jobs:
         )
       )
     permissions:
-      contents: write
+      contents: read
     concurrency:
       group: rtd-stable-${{ github.repository }}
       cancel-in-progress: false
     steps:
+      - name: Require dedicated stable branch credentials
+        env:
+          RTD_STABLE_PUSH_TOKEN: ${{ secrets.RTD_STABLE_PUSH_TOKEN }}
+        run: |
+          if [[ -z "$RTD_STABLE_PUSH_TOKEN" ]]; then
+            echo "::error::Set RTD_STABLE_PUSH_TOKEN with repository Contents and Workflows write permissions."
+            exit 1
+          fi
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          # Stable starts from an older release tree that contains workflows.
+          # GITHUB_TOKEN cannot push that tree without Workflows permission.
+          token: ${{ secrets.RTD_STABLE_PUSH_TOKEN }}
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
