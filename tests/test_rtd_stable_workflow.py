@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import importlib.util
+import io
 import os
 import subprocess
 import sys
@@ -88,6 +90,15 @@ def _run_sync(cwd: Path, tag: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def _load_updater():
+    spec = importlib.util.spec_from_file_location("update_rtd_stable", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
 @pytest.fixture
 def release_repository(tmp_path: Path) -> Path:
     origin = tmp_path / "origin.git"
@@ -109,13 +120,17 @@ def release_repository(tmp_path: Path) -> Path:
     return repo
 
 
-def test_bootstrap_seeds_stable_with_docs_overlay_only(release_repository: Path):
+def test_bootstrap_seeds_stable_with_docs_overlay_only(
+    release_repository: Path, monkeypatch: pytest.MonkeyPatch
+):
     repo = release_repository
     tag_commit = _git(repo, "rev-parse", "spectrochempy-nmr-v0.7.0^{commit}")
+    updater = _load_updater()
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(updater, "_latest_published_version", lambda: "0.7.0")
 
-    result = _run_sync(repo, "spectrochempy-nmr-v0.7.0")
+    updater.update_stable("spectrochempy-nmr-v0.7.0", manual_bootstrap=True)
 
-    assert result.returncode == 0, result.stderr
     stable = _git(repo, "ls-remote", "origin", "refs/heads/stable").split()[0]
     assert _git(repo, "show", f"{stable}:src/spectrochempy_nmr/__init__.py").endswith(
         'version = "0.7.0"'
@@ -125,6 +140,35 @@ def test_bootstrap_seeds_stable_with_docs_overlay_only(release_repository: Path)
     )
     changed = set(_git(repo, "diff", "--name-only", tag_commit, stable).splitlines())
     assert changed == set(OVERLAY_FILES)
+
+
+def test_manual_bootstrap_rejects_a_tag_older_than_pypi_latest(
+    release_repository: Path, monkeypatch: pytest.MonkeyPatch
+):
+    repo = release_repository
+    updater = _load_updater()
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(updater, "_latest_published_version", lambda: "0.8.0")
+
+    with pytest.raises(updater.StableUpdateError, match="latest final PyPI release"):
+        updater.update_stable("spectrochempy-nmr-v0.7.0", manual_bootstrap=True)
+
+    assert not _git(repo, "ls-remote", "origin", "refs/heads/stable")
+
+
+def test_pypi_latest_ignores_prereleases_and_yanked_files(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    updater = _load_updater()
+    payload = io.BytesIO(
+        b'{"releases": {"0.6.0": [{"yanked": false}], '
+        b'"0.7.0": [{"yanked": false}], '
+        b'"0.8.0rc1": [{"yanked": false}], '
+        b'"0.8.0": [{"yanked": true}]}}'
+    )
+    monkeypatch.setattr(updater, "urlopen", lambda *_args, **_kwargs: payload)
+
+    assert updater._latest_published_version() == "0.7.0"
 
 
 def test_final_release_advances_stable_and_retries_are_idempotent(
@@ -186,6 +230,7 @@ def test_workflow_only_updates_stable_after_final_pypi_release_or_explicit_boots
     assert "github.repository == 'spectrochempy/spectrochempy_nmr'" in workflow
     assert "needs.publish-pypi.result == 'success'" in workflow
     assert "inputs.update_docs_stable == true" in workflow
+    assert "--manual-bootstrap" in workflow
     assert "github.ref == 'refs/heads/master'" in workflow
     assert "github.event_name == 'release'" in workflow
     assert "contents: write" in workflow

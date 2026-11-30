@@ -5,11 +5,13 @@ from __future__ import annotations
 
 import argparse
 import ast
+import json
 import re
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from urllib.request import urlopen
 
 RELEASE_TAG = re.compile(r"^spectrochempy-nmr-v(?P<version>\d+\.\d+\.\d+)$")
 VERSION = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)$")
@@ -68,6 +70,33 @@ def _release_tag_version(tag: str) -> str:
             f"'spectrochempy-nmr-v0.7.0', got {tag!r}."
         )
     return match.group("version")
+
+
+def _latest_published_version() -> str:
+    """Return the latest non-yanked final NMR release listed on PyPI."""
+    url = "https://pypi.org/pypi/spectrochempy-nmr/json"
+    try:
+        with urlopen(url, timeout=20) as response:
+            metadata = json.load(response)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise StableUpdateError(
+            f"Could not verify the latest PyPI release: {exc}"
+        ) from exc
+
+    published = []
+    for version, files in metadata.get("releases", {}).items():
+        match = VERSION.fullmatch(version)
+        if match is None or not any(not item.get("yanked", False) for item in files):
+            continue
+        published.append(
+            (
+                tuple(int(match.group(part)) for part in ("major", "minor", "patch")),
+                version,
+            )
+        )
+    if not published:
+        raise StableUpdateError("PyPI returned no non-yanked final NMR releases.")
+    return max(published)[1]
 
 
 def _source_plugin_version(source: str) -> str:
@@ -203,6 +232,7 @@ def update_stable(
     remote: str = "origin",
     branch: str = "stable",
     source_branch: str = "master",
+    manual_bootstrap: bool = False,
 ) -> str:
     """Create or safely advance the stable branch and return its target SHA."""
     _git("fetch", "--force", "--tags", remote)
@@ -215,6 +245,13 @@ def update_stable(
 
     version, release_commit = _check_tag(remote, tag)
     candidate = _version_tuple(version)
+    if manual_bootstrap:
+        latest_published = _latest_published_version()
+        if version != latest_published:
+            raise StableUpdateError(
+                f"Manual stable bootstrap must use the latest final PyPI release "
+                f"({latest_published}), not {version}."
+            )
     stable_sha = _stable_sha(remote, branch)
     source_ref = f"refs/remotes/{remote}/{source_branch}"
 
@@ -286,6 +323,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--branch", default="stable")
     parser.add_argument("--source-branch", default="master")
+    parser.add_argument(
+        "--manual-bootstrap",
+        action="store_true",
+        help="verify the selected tag is the latest final release on PyPI",
+    )
     args = parser.parse_args(argv)
     try:
         update_stable(
@@ -293,6 +335,7 @@ def main(argv: list[str] | None = None) -> int:
             remote=args.remote,
             branch=args.branch,
             source_branch=args.source_branch,
+            manual_bootstrap=args.manual_bootstrap,
         )
     except (StableUpdateError, KeyError, OSError, tomllib.TOMLDecodeError) as exc:
         print(f"::error::{exc}", file=sys.stderr)
