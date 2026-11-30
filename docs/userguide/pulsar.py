@@ -21,8 +21,7 @@
 # heteronuclear spin-½ pairs, static or MAS dipolar coupling and cross polarization.
 #
 # %% [raw] raw_mimetype="text/restructuredtext"
-# See :doc:`pulsar_scope` for the history, model limits, and comparisons
-# with other simulators.
+# See :doc:`pulsar_scope` to choose a simulation model and check its scope.
 
 # %% [markdown]
 # ## ²⁷Al in Al(acac)₃ at two MAS rates

@@ -76,8 +76,8 @@ result.D
 # produce a DOSY map or separate several diffusion components. For supported
 # inputs and other prepared series, see :doc:`/reference/diffusion`.
 # Continue with :doc:`diffusion_dosy` to display a diffusion map.
-# The :doc:`diffusion appendix <diffusion_details>` contains the reference
-# comparison and measurement conventions.
+# The :doc:`diffusion reference <diffusion_details>` explains measurement
+# conventions and the limits of interpreting a fitted coefficient.
 #
 # File: ``nmrdata/bruker/tests/nmr/relax/102/ser``
 #
