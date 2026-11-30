@@ -262,5 +262,8 @@ def test_workflow_only_updates_stable_after_final_pypi_release_or_explicit_boots
     assert "--manual-bootstrap" in workflow
     assert "github.ref == 'refs/heads/master'" in workflow
     assert "github.event_name == 'release'" in workflow
-    assert "contents: write" in workflow
+    assert "contents: read" in workflow
+    assert "token: ${{ secrets.RTD_STABLE_PUSH_TOKEN }}" in workflow
+    assert "Require dedicated stable branch credentials" in workflow
+    assert "Contents and Workflows write permissions" in workflow
     assert "update_rtd_stable.py" in workflow
