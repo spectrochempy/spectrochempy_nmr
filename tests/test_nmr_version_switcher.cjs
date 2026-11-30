@@ -126,6 +126,21 @@ test("shows the stable branch's own compact release label", () => {
   assert.deepEqual(page.select.options.map((option) => option.text), ["0.7.0", "latest dev"])
 })
 
+test("switches from stable to latest while preserving the internal page", async () => {
+  const page = makeHarness({
+    current: stable,
+    active: [latest, stable, currentReleaseTag],
+    currentLabel: "0.7.0",
+  })
+  page.select.value = "latest"
+  page.select.onchange()
+  await new Promise(setImmediate)
+  assert.equal(
+    page.assigned,
+    `${root}latest/userguide/reading.html?source=selector#section`,
+  )
+})
+
 test("does not mark an older tag page as the managed stable version", () => {
   const page = makeHarness({
     current: oldReleaseTag,
