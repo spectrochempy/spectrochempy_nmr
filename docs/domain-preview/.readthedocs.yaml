@@ -1,0 +1,33 @@
+# Isolated domain-migration preview; selected only by the standalone RTD project.
+# Keep this copy out of search indexes until the migration is validated.
+# Set NMR_DOCS_ROOT_URL in that project to its current public root URL.
+version: 2
+
+build:
+  os: ubuntu-24.04
+  apt_packages:
+    - pandoc
+  tools:
+    python: "3.13"
+  jobs:
+    pre_build:
+      - python docs/fetch_gallery_data.py
+    build:
+      html:
+        # Sphinx's default RTD command adds ``-j auto``. The gallery examples
+        # share plugin metadata state, so serialize this build to avoid a
+        # reproducible relaxation-example race in Sphinx-Gallery.
+        - NMR_DOCS_NOINDEX=1 python -m sphinx -T -W --keep-going -b html -d _build/doctrees docs $READTHEDOCS_OUTPUT/html
+
+sphinx:
+  configuration: docs/conf.py
+  builder: html
+  fail_on_warning: true
+
+python:
+  install:
+    # Pin the external runtime/documentation environment first. The NMR
+    # package itself is installed from the checkout by the next entry.
+    - requirements: docs/requirements-rtd.txt
+    - method: pip
+      path: .
