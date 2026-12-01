@@ -165,7 +165,7 @@ html_theme_options = {
     "show_toc_level": 2,
     "collapse_navigation": False,
     "use_edit_page_button": True,
-    "search_bar_text": "Search the NMR documentation...",
+    "search_bar_text": "Search NMR and SpectroChemPy...",
     "icon_links": [
         {
             "name": "SpectroChemPy",
@@ -183,6 +183,9 @@ html_context = {
     "core_docs_url": core_docs_url,
     "nmr_docs_noindex": os.environ.get("NMR_DOCS_NOINDEX") == "1",
     "nmr_rtd_project_slug": os.environ.get("READTHEDOCS_PROJECT", "spectrochempy-nmr"),
+    "nmr_search_version": _rtd_version or ("stable" if _release_build else "latest"),
+    "nmr_search_label": release if _release_build else "latest",
+    "core_search_version": core_docs_url.rsplit("/", maxsplit=1)[-1],
     "nmr_docs_root_url": _nmr_docs_root_url,
     "nmr_stable_fallback_slug": _nmr_stable_fallback_slug,
     "nmr_stable_fallback_url": (f"{_nmr_docs_root_url}{_nmr_stable_fallback_slug}/"),
@@ -197,6 +200,7 @@ html_context = {
     "github_version": github_ref,
     "doc_path": "docs",
 }
+html_additional_pages = {"local-search": "local-search.html"}
 
 # The public gallery examples are sourced from this checkout. They are rendered
 # without execution by default; ``-D plot_gallery=True`` opts into execution.
@@ -275,4 +279,5 @@ def setup(app):
     app.connect("builder-inited", _refresh_gallery_sources, priority=495)
     app.add_js_file("fold-notebook-input.js", defer="defer")
     app.add_js_file("js/nmr-version-switcher.js", defer="defer")
+    app.add_js_file("js/nmr-search.js", defer="defer")
     app.connect("html-page-context", _set_section_title)
