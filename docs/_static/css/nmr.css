@@ -23,6 +23,51 @@
   --pst-sidebar-secondary: 15rem;
 }
 
+.nmr-search form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  max-width: 42rem;
+}
+
+.nmr-search input,
+.nmr-search select {
+  width: 100%;
+  padding: 0.5rem;
+  color: var(--pst-color-text-base);
+  background: var(--pst-color-background);
+  border: 1px solid var(--pst-color-border);
+  border-radius: 0.3rem;
+}
+
+.nmr-search button {
+  justify-self: start;
+}
+
+.nmr-search-results {
+  padding-left: 1.5rem;
+}
+
+.nmr-search-results li {
+  margin-bottom: 1.5rem;
+}
+
+.nmr-search-results h2 {
+  font-size: 1.15rem;
+  margin-bottom: 0.3rem;
+}
+
+.nmr-search-results p {
+  margin-bottom: 0.3rem;
+}
+
+#nmr-search-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-block: 1rem;
+}
+
 body,
 .bd-container {
   background: var(--scp-sidebar);
