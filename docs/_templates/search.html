@@ -1,6 +1,13 @@
 {% extends "page.html" %}
 {% set title = _("Search") %}
 
+{% block extrahead %}
+{{ super() }}
+{% if not nmr_docs_noindex %}
+<meta name="robots" content="noindex" />
+{% endif %}
+{% endblock %}
+
 {% block docs_body %}
 <div class="bd-search-container nmr-search">
   <h1>Search documentation</h1>
