@@ -16,7 +16,7 @@ class Option {
   }
 }
 
-function makeHarness({ current, active, currentLabel = "dev", page = "userguide/reading.html", exists = () => true, preloaded = false, refreshedData = null }) {
+function makeHarness({ current, active, currentLabel = "dev", stableSlug = "stable", projectSlug = "spectrochempy-nmr", page = "userguide/reading.html", exists = () => true, preloaded = false, refreshedData = null }) {
   let listener
   let assigned
   const refreshRequests = []
@@ -34,8 +34,9 @@ function makeHarness({ current, active, currentLabel = "dev", page = "userguide/
   }
   const container = {
     dataset: {
-      stableFallbackSlug: "stable",
-      stableFallbackUrl: `${root}stable/`,
+      rtdProjectSlug: projectSlug,
+      stableFallbackSlug: stableSlug,
+      stableFallbackUrl: `${root}${stableSlug}/`,
       latestFallbackUrl: `${root}latest/`,
       currentVersionLabel: currentLabel,
     },
@@ -136,6 +137,49 @@ test("shows the stable branch's own compact release label", () => {
   })
   assert.equal(page.select.value, "stable")
   assert.deepEqual(page.select.options.map((option) => option.text), ["0.7.0", "latest dev"])
+})
+
+test("switches between latest and a separately named stable preview", async () => {
+  const preview = {
+    ...stable,
+    slug: "stable-preview",
+    urls: { documentation: `${root}stable-preview/` },
+  }
+  const page = makeHarness({
+    current: latest,
+    active: [latest, stable, preview],
+    stableSlug: "stable-preview",
+  })
+  assert.equal(page.select.options[0].disabled, false)
+  assert.equal(page.refreshRequests.length, 0)
+  page.select.value = "stable"
+  page.select.onchange()
+  await new Promise(setImmediate)
+  assert.equal(page.assigned, `${root}stable-preview/userguide/reading.html?source=selector#section`)
+
+  const releasePage = makeHarness({
+    current: preview,
+    active: [latest, stable, preview],
+    stableSlug: "stable-preview",
+    currentLabel: "0.7.0",
+  })
+  assert.equal(releasePage.select.value, "stable")
+  assert.equal(releasePage.select.options[0].text, "0.7.0")
+  releasePage.select.value = "latest"
+  releasePage.select.onchange()
+  await new Promise(setImmediate)
+  assert.equal(releasePage.assigned, `${root}latest/userguide/reading.html?source=selector#section`)
+})
+
+test("refreshes the standalone project's own version data", () => {
+  const page = makeHarness({
+    current: latest,
+    active: [latest],
+    stableSlug: "stable-preview",
+    projectSlug: "spectrochempy-nmr-standalone",
+  })
+  assert.equal(page.refreshRequests.length, 1)
+  assert.equal(new URL(page.refreshRequests[0].url).searchParams.get("project-slug"), "spectrochempy-nmr-standalone")
 })
 
 test("switches from stable to latest while preserving the internal page", async () => {

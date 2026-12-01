@@ -20,9 +20,10 @@ import spectrochempy_nmr  # noqa: E402
 
 _rtd_tag = os.environ.get("READTHEDOCS_GIT_IDENTIFIER", "")
 _rtd_version = os.environ.get("READTHEDOCS_VERSION", "")
+_nmr_stable_fallback_slug = os.environ.get("NMR_DOCS_STABLE_SLUG", "stable")
 _release_tag = f"spectrochempy-nmr-v{spectrochempy_nmr.NMRPlugin.version}"
 _tagged_release = _rtd_tag == _release_tag
-_stable_build = _rtd_version == "stable"
+_stable_build = _rtd_version == _nmr_stable_fallback_slug
 _release_build = (
     bool(os.environ.get("NMR_DOCS_RELEASE")) or _tagged_release or _stable_build
 )
@@ -81,7 +82,6 @@ _nmr_docs_root_url = (
     ).rstrip("/")
     + "/"
 )
-_nmr_stable_fallback_slug = "stable"
 
 extensions = [
     "sphinx.ext.autodoc",
@@ -182,6 +182,7 @@ html_theme_options = {
 html_context = {
     "core_docs_url": core_docs_url,
     "nmr_docs_noindex": os.environ.get("NMR_DOCS_NOINDEX") == "1",
+    "nmr_rtd_project_slug": os.environ.get("READTHEDOCS_PROJECT", "spectrochempy-nmr"),
     "nmr_docs_root_url": _nmr_docs_root_url,
     "nmr_stable_fallback_slug": _nmr_stable_fallback_slug,
     "nmr_stable_fallback_url": (f"{_nmr_docs_root_url}{_nmr_stable_fallback_slug}/"),
