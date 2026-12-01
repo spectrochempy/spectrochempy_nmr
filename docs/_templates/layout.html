@@ -3,4 +3,7 @@
 {% block extrahead %}
 {{ super() }}
 <meta name="readthedocs-addons-api-version" content="1" />
+{% if nmr_docs_noindex %}
+<meta name="robots" content="noindex" />
+{% endif %}
 {% endblock %}
