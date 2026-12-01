@@ -7,6 +7,11 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+* Add shared Core and NMR documentation search with explicit version pairs,
+  project filters and a local search fallback. Prepare configurable documentation
+  URLs and version navigation for the standalone NMR domain.
+  (`#210 <https://github.com/spectrochempy/spectrochempy_nmr/pull/210>`_)
+
 * Add an optional TopSpin ``xpy3`` workflow for saved processed 1D spectra,
   including a bounded PULSAR central-transition fit, strict JSON provenance,
   CSV residuals and a nonblocking plot. Bruker SDK imports remain optional.
