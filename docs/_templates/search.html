@@ -1,0 +1,38 @@
+{% extends "page.html" %}
+{% set title = _("Search") %}
+
+{% block extrahead %}
+{{ super() }}
+{% if not nmr_docs_noindex %}
+<meta name="robots" content="noindex" />
+{% endif %}
+{% endblock %}
+
+{% block docs_body %}
+<div class="bd-search-container nmr-search">
+  <h1>Search documentation</h1>
+  <p>NMR {{ nmr_search_label | e }} and SpectroChemPy {{ core_search_version | e }}.</p>
+  <form id="nmr-common-search" action="{{ pathto('search') }}" method="get" role="search"
+        data-nmr-project="{{ nmr_rtd_project_slug | e }}"
+        data-nmr-version="{{ nmr_search_version | e }}"
+        data-nmr-label="{{ nmr_search_label | e }}"
+        data-nmr-root="{{ nmr_docs_root_url | e }}"
+        data-core-version="{{ core_search_version | e }}"
+        data-core-root="{{ core_docs_url | e }}/">
+    <label for="nmr-search-query">Search terms</label>
+    <input id="nmr-search-query" name="q" type="search" required autocomplete="off">
+    <label for="nmr-search-scope">Search in</label>
+    <select id="nmr-search-scope" name="scope">
+      <option value="all">NMR and Core</option>
+      <option value="nmr">NMR</option>
+      <option value="core">Core</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Search</button>
+  </form>
+  <p id="nmr-search-status" role="status" aria-live="polite">Enter a search term.</p>
+  <ol id="nmr-search-results" class="nmr-search-results"></ol>
+  <nav id="nmr-search-pages" aria-label="Search results pages"></nav>
+  <p><a id="nmr-local-search" href="{{ pathto('local-search') }}">Search this NMR version locally</a></p>
+  <noscript><p>JavaScript is required for documentation search.</p></noscript>
+</div>
+{% endblock %}

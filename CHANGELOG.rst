@@ -7,6 +7,11 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+* Add shared Core and NMR documentation search with explicit version pairs,
+  project filters and a local search fallback. Prepare configurable documentation
+  URLs and version navigation for the standalone NMR domain.
+  (`#211 <https://github.com/spectrochempy/spectrochempy_nmr/pull/211>`_)
+
 0.7.0 (2026-11-25)
 ------------------
 

@@ -56,7 +56,7 @@
       )
       .sort(compareReleaseVersions);
     const stableBranch = active.find(
-      (version) => version.slug === 'stable' && version.type === 'branch',
+      (version) => version.slug === container.dataset.stableFallbackSlug && version.type === 'branch',
     );
     if (stableBranch) {
       return {...stableBranch, available: true};
@@ -196,9 +196,10 @@
   async function refreshMissingStable(data) {
     const versions = data?.versions;
     if (refreshRequested || !versions?.current || !Array.isArray(versions.active)) return;
-    if (versions.active.some((version) =>
-      version.slug === 'stable' && version.built && !version.hidden,
-    )) return;
+    const containers = Array.from(document.querySelectorAll('.nmr-version-switcher'));
+    if (containers.some((container) => versions.active.some((version) =>
+      version.slug === container.dataset.stableFallbackSlug && version.built && !version.hidden,
+    ))) return;
     refreshRequested = true;
 
     // The shared Addons response can remain cached after activating a version.
@@ -206,7 +207,7 @@
     try {
       const endpoint = new URL('/_/addons/', window.location.href);
       endpoint.searchParams.set('api-version', '1');
-      endpoint.searchParams.set('project-slug', 'spectrochempy-nmr');
+      endpoint.searchParams.set('project-slug', containers[0]?.dataset.rtdProjectSlug || 'spectrochempy-nmr');
       endpoint.searchParams.set('version-slug', versions.current.slug);
       endpoint.searchParams.set('url', window.location.href);
       endpoint.searchParams.set('_nmr_refresh', String(Date.now()));
