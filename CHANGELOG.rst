@@ -11,6 +11,7 @@ Unreleased
   API, with named parameters, additive composition, explicit parameter links,
   an optional unit contract and the existing ideal/finite-pulse PULSAR cache
   and observation-grid interpolation. Existing script workflows are retained.
+  (`#212 <https://github.com/spectrochempy/spectrochempy_nmr/pull/212>`_)
 
 * Add shared Core and NMR documentation search with explicit version pairs,
   project filters and a local search fallback. Prepare configurable documentation
