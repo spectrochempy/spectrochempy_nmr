@@ -3,6 +3,7 @@ PULSAR simulation and fitting
 
 Access the simulation module as ``scp.nmr.pulsar``.
 See :doc:`../userguide/pulsar` for the coordinate and intensity conventions.
+See :doc:`fitting` for the Core 1.5 Python central-transition model.
 
 See :doc:`mqmas_inversion` for constructing PULSAR response kernels and
 fitting shared MQMAS and MAS populations, including the cached

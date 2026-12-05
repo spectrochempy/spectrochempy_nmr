@@ -16,6 +16,7 @@ one function or class.
    interop
    core_operations
    simulation
+   fitting
    czjzek
    mqmas_inversion
 

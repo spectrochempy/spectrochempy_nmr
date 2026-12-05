@@ -7,6 +7,11 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+* Prepare ``scp.nmr.CentralTransitionModel`` for the Core 1.5 Python fitting
+  API, with named parameters, additive composition, explicit parameter links,
+  an optional unit contract and the existing ideal/finite-pulse PULSAR cache
+  and observation-grid interpolation. Existing script workflows are retained.
+
 * Add shared Core and NMR documentation search with explicit version pairs,
   project filters and a local search fallback. Prepare configurable documentation
   URLs and version navigation for the standalone NMR domain.
