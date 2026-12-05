@@ -688,6 +688,10 @@ def __getattr__(name: str):
         _check_nmrglue_installation()
     if name in {"pulsar", "czjzek", "czjzek_library", "mqmas_inversion"}:
         return import_module(f".{name}", __name__)
+    if name == "CentralTransitionModel":
+        from .fitting import CentralTransitionModel
+
+        return CentralTransitionModel
     if name in {"CzjzekFitResult", "CzjzekFitStage", "fit_czjzek"}:
         from . import czjzek_fit
 
@@ -783,6 +787,7 @@ def __dir__() -> list[str]:
         "DOSYResult",
         "Isotope",
         "pulsar",
+        "CentralTransitionModel",
         "mqmas_inversion",
         "czjzek",
         "CzjzekDistribution",
