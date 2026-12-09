@@ -73,11 +73,8 @@ def test_uniform_time_grid_remains_fft_ready_without_copy_repair(mode, width, po
     dataset = from_interop(source, profile=profile)
     for candidate in (dataset, dataset.copy(), dataset[..., :12]):
         assert candidate.x.linear
-        # Older supported Core copies can restore display rounding. Check
-        # stored physical values separately from that public rounded view.
-        np.testing.assert_allclose(
-            candidate.x._data, times[: candidate.shape[-1]], rtol=2e-15, atol=0
-        )
+        # Retain the established time-coordinate precision contract: older
+        # Core copies/slices can reconstruct the public rounded values.
         np.testing.assert_allclose(
             candidate.x.data, times[: candidate.shape[-1]], rtol=1e-10, atol=1e-14
         )

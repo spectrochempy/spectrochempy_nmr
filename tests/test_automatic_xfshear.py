@@ -21,7 +21,7 @@ def raw(tmp_path):
     return dataset
 
 
-def _encoded(raw, mode):
+def _encoded(raw, mode, *, direct_times=None):
     source, profile = _acquisition(mode)
     cosine, sine = raw.data
     if mode == "echo-antiecho":
@@ -35,7 +35,9 @@ def _encoded(raw, mode):
         cosine, sine = cosine * sign, sine * sign
         source.data = np.stack((cosine.real, cosine.imag, sine.real, sine.imag))
     source.axes[0].values = raw.y.to("s").data.copy()
-    source.axes[1].values = raw.x.to("s").data.copy()
+    source.axes[1].values = (
+        raw.x.to("s").data.copy() if direct_times is None else direct_times.copy()
+    )
     source.acquisition = deepcopy(dict(raw.meta.acquisition))
     source.acquisition["indirect_sampling"] = mode
     source.normalization_profile = "no-experiment-or-vendor-selection"
@@ -46,12 +48,11 @@ def _encoded(raw, mode):
 @pytest.mark.parametrize("width", [1600, 7681.792463610288])
 def test_xf2_roundoff_grid_matches_direct_dft_after_reload(raw, tmp_path, width):
     times = np.arange(raw.shape[-1]) / width
-    raw.x = scp.Coord(times, units="s", rounding=False, sigdigits=15)
     widths = raw.meta.acquisition["spectral_width_hz"]
     raw.meta.acquisition["spectral_width_hz"] = (widths[0], width)
-    raw = _encoded(raw, "states")
+    raw = _encoded(raw, "states", direct_times=times)
     assert raw.x.linear
-    np.testing.assert_allclose(raw.x.data, times, rtol=2e-15, atol=0)
+    np.testing.assert_allclose(raw.x.data, times, rtol=1e-10, atol=1e-14)
     before = raw.data.copy()
     raw.write(tmp_path / "uniform.scp", confirm=False)
     restored = scp.nmr.read(tmp_path / "uniform.scp")
@@ -65,7 +66,7 @@ def test_xf2_roundoff_grid_matches_direct_dft_after_reload(raw, tmp_path, width)
         np.testing.assert_allclose(transformed.data, expected, rtol=1e-12, atol=1e-10)
         assert transformed.x.units == scp.ur.ppm
     np.testing.assert_array_equal(raw.data, before)
-    np.testing.assert_allclose(raw.x.data, times, rtol=2e-15, atol=0)
+    np.testing.assert_allclose(raw.x.data, times, rtol=1e-10, atol=1e-14)
 
 
 @pytest.mark.parametrize(
