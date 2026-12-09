@@ -13,11 +13,12 @@ as a ``None`` result. Handle the reader's exception when an acquisition is
 unsupported or invalid; this does not add support for previously unsupported
 storage profiles.
 
-Candidate qualification remains incomplete for automatic MQMAS XF2/shearing:
-the 16-point synthetic quadrature case currently fails with Core 1.5.0rc1,
-whereas the same test file passes with Core 1.4.0. The fitting qualification
-does not establish compatibility of this separate processing workflow. Resolve
-and requalify this case before publishing the candidate pair.
+Synthetic MQMAS/STMAS XF2 and automatic shearing are tested against Core
+1.5.0rc1 as well as Core 1.4.0. The plugin accounts for floating-point
+roundoff when marking validated uniform raw time axes as FFT-ready, without
+depending on coordinate copies to repair their linearity. Irregular raw grids
+remain rejected. These repository fixtures do not qualify every external
+acquisition or establish vendor replay equivalence.
 
 Older releases remain usable with their own documented versions. The NMR 0.4
 series requires SpectroChemPy 1.1.0 or later and nmrglue-ng 1.3.0 or later,

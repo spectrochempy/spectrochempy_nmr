@@ -43,6 +43,26 @@ def _encoded(raw, mode):
     return from_interop(source, profile=profile)
 
 
+def test_xf2_roundoff_grid_matches_direct_dft_after_reload(raw, tmp_path):
+    times = np.arange(raw.shape[-1]) / 1600
+    assert raw.x.linear
+    np.testing.assert_allclose(raw.x.data, times, rtol=2e-15, atol=0)
+    before = raw.data.copy()
+    raw.write(tmp_path / "uniform.scp", confirm=False)
+    restored = scp.nmr.read(tmp_path / "uniform.scp")
+    bins = np.arange(32) - 16
+    dft = np.exp(2j * np.pi * bins[:, None] * np.arange(16) / 32)
+    expected = before @ dft.T
+    for candidate in (raw, raw.copy(), restored):
+        transformed = scp.nmr.Experiment(candidate).xf2(
+            size=32, correct_digital_filter=False
+        )
+        np.testing.assert_allclose(transformed.data, expected, rtol=1e-12, atol=1e-10)
+        assert transformed.x.units == scp.ur.ppm
+    np.testing.assert_array_equal(raw.data, before)
+    np.testing.assert_allclose(raw.x.data, times, rtol=2e-15, atol=0)
+
+
 @pytest.mark.parametrize(
     "experiment,ratio,scale",
     [

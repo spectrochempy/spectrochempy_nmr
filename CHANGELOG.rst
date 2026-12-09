@@ -15,6 +15,12 @@ Python fitting interface. Existing workflows retain their previous Core
 requirements. Install the candidate explicitly; it does not replace the stable
 release or stable documentation by default.
 
+* Keep validated uniform raw 2D time axes ready for FFT with Core 1.5,
+  including MQMAS/STMAS XF2 and quadrature-independent shearing. Account for
+  floating-point differences in time grids without relying on copies to
+  relinearize them. Preserve physical sampling checks and reject irregular
+  raw grids before linearization.
+
 * Prepare ``scp.nmr.CentralTransitionModel`` for the Core 1.5 Python fitting
   API, with named parameters, additive composition, explicit parameter links,
   an optional unit contract and the existing ideal/finite-pulse PULSAR cache
