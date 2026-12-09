@@ -29,3 +29,10 @@ _ = scp.plot_multiple(
     labels=["Before", "After SNIP", "Estimated baseline"],
     legend="upper left",
 )
+
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore

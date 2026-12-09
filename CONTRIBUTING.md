@@ -38,3 +38,18 @@ Install the regular pre-commit hooks from the repository root:
 python -m pip install pre-commit
 pre-commit install
 ```
+
+## Gallery script footer
+
+End every `examples/**/plot_*.py` script with this separate cell. It preserves
+the preceding rich output, hides the display block in gallery pages and
+notebooks, and keeps figure display available in the downloaded Python script.
+
+```python
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore
+```

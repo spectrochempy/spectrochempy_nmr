@@ -79,3 +79,10 @@ _ = scp.multiplot(
     ylabel="Magnitude",
     figsize=(7, 9),
 )
+
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore

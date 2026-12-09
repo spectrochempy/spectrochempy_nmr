@@ -13,3 +13,10 @@ path = scp.preferences.datadir / "nmrdata/synthetic/simpson.fid"
 raw = scp.nmr.read(path)
 spectrum = scp.nmr.Experiment(raw).process()
 _ = spectrum.real.plot(xlim=(-800, -200), xlabel="Frequency offset (Hz)")
+
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore

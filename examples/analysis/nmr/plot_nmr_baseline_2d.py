@@ -33,3 +33,10 @@ _ = scp.multiplot(
     vmax=1.4,
     figsize=(9, 4),
 )
+
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore

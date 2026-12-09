@@ -19,3 +19,10 @@ fid
 # Plot the real part of the imported FID. The dataset retains both real
 # and imaginary samples for Fourier processing.
 _ = fid.real.plot()
+
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore

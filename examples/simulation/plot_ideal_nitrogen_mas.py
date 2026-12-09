@@ -7,6 +7,7 @@ Excite all transitions of a spin-1 nitrogen site with an instantaneous
 The pulse angle and phase are parameters of the reusable ideal program.
 """
 
+import spectrochempy as scp
 from spectrochempy.nmr import pulsar
 
 program = pulsar.load_sequence("ideal")
@@ -35,3 +36,10 @@ _ = spectrum.real.plot(
     xlim=(-150, 150),
     figsize=(11, 6),
 )
+
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore
