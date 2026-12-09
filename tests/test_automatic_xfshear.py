@@ -43,8 +43,13 @@ def _encoded(raw, mode):
     return from_interop(source, profile=profile)
 
 
-def test_xf2_roundoff_grid_matches_direct_dft_after_reload(raw, tmp_path):
-    times = np.arange(raw.shape[-1]) / 1600
+@pytest.mark.parametrize("width", [1600, 7681.792463610288])
+def test_xf2_roundoff_grid_matches_direct_dft_after_reload(raw, tmp_path, width):
+    times = np.arange(raw.shape[-1]) / width
+    raw.x = scp.Coord(times, units="s", rounding=False, sigdigits=15)
+    widths = raw.meta.acquisition["spectral_width_hz"]
+    raw.meta.acquisition["spectral_width_hz"] = (widths[0], width)
+    raw = _encoded(raw, "states")
     assert raw.x.linear
     np.testing.assert_allclose(raw.x.data, times, rtol=2e-15, atol=0)
     before = raw.data.copy()

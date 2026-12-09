@@ -227,13 +227,15 @@ def _raw_time_coordinate(axis, size, dim):
     # can otherwise leave a validated uniform time axis marked nonlinear.
     # Core >=1.5 preserves that flag through assignment/copies, so an FFT
     # must not depend on older Core copies silently relinearizing this axis.
-    # linearize_below is a percentage; the roundoff bound grows with the
-    # grid length because adjacent differences subtract accumulated times.
+    # linearize_below is a percentage. Include both binary cancellation in
+    # adjacent differences (growing with grid length) and the relative
+    # decimal quantum used by Coord.spacings at this significant precision.
+    relative_roundoff = size * np.finfo(float).eps + 10.0 ** (1 - coord.sigdigits)
     return _axis_coordinate(
         axis,
         size,
         dim,
-        linearize_below=100 * size * np.finfo(float).eps,
+        linearize_below=100 * relative_roundoff,
     )
 
 
