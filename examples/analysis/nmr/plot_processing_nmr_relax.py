@@ -51,11 +51,9 @@ result = (
     .fit(X)
     .result
 )
-print("Converged:", result.diagnostics["success"])
-print(
-    "Recovery times / s:",
-    [round(p["axes"]["y"]["parameters"]["tau"], 3) for p in result.peaks],
-)
+result
+
+# %%
 _ = scp.plot_multiple(
     [
         X[-1].squeeze(),

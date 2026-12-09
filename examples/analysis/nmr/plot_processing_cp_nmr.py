@@ -50,7 +50,9 @@ shape: cp_buildup
   $ decay: 10.0, 0.01, none
 """
 _ = fit.fit(signal)
-print(fit.script)
+fit.result
+
+# %%
 ax = signal.plot_scatter(marker="o", label="Measured area", ylabel="Integrated area")
 _ = fit.predict().plot(ax=ax, clear=False, label="CP fit")
 _ = ax.legend()

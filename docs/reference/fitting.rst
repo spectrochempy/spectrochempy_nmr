@@ -40,9 +40,10 @@ data. The observation grid differs from the simulator grid.
     fit = scp.Optimize(
         model=model, params=params, bounds_mode="native", method="least_squares",
     ).fit(observed)
-    print(fit.result.params["al_shift"].value)
-    print(fit.result.params["al_fwhm"].value)
-    print(fit.result.diagnostics["success"])
+    fit.result
+
+.. code-block:: python
+
     _ = scp.plot_multiple(
         [observed, fit.result.fitted.squeeze()], labels=["Observed", "Fitted"],
     )

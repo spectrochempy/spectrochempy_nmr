@@ -78,8 +78,9 @@ fit = scp.Optimize(
     },
 ).fit(signal)
 result = fit.result
-print("Converged:", result.diagnostics["success"])
-print("Apparent recovery time:", result.fitted_parameters["tau"])
+result
+
+# %%
 _ = scp.plot_multiple(
     [signal, result.fitted],
     labels=["Measured area", "Saturation-recovery fit"],
