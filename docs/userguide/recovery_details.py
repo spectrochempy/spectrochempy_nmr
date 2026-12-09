@@ -27,6 +27,9 @@
 # recovery of the selected signal; no chemical-site assignment is needed.
 # The :doc:`gallery example </examples/gallery/analysis/plot_processing_nmr_relax>`
 # shows the separate global four-component decomposition.
+# For the short measurement-to-fit workflow, start with :doc:`relaxation_t1`.
+# The native 1D fit below requires Core 1.5.0rc1 or later; see
+# :doc:`/getting_started/installation`.
 #
 # Read the FIDs and recovery delays
 # ---------------------------------
@@ -144,39 +147,37 @@ print(signal)
 # positive fitted parameters: the limiting signal and ``tau``. In an ideal
 # saturation-recovery measurement without additional polarization mechanisms,
 # this time can represent T1 of the saturated reservoir. Here, retain its
-# meaning as an apparent recovery constant for this demonstration. It is a
-# saturation-recovery model; an inversion-recovery experiment needs its own
+# meaning as an apparent recovery constant for this demonstration. This
+# silicon series uses CP readout, so the constant is not automatically an
+# intrinsic silicon T1. An inversion-recovery experiment needs its own
 # initial condition and model. If saturation is incomplete or several
 # components contribute, this two-parameter curve may be inadequate.
 #
-# The user model receives the numerical delay values. Because the coordinate
-# is in seconds, both the starting value 2.0 and the lower bound 0.1 for ``tau``
-# are in seconds. The amplitude bounds are expressed on the measured area
-# scale. They are example settings to inspect for each acquisition.
+# Use the native named law, with no user function or parameter script.
+# The time values and bounds are quantities converted to the delay coordinate
+# unit. The amplitude values use the measured area unit. These are example
+# settings to inspect for each acquisition.
 
 
 # %%
-def recovery(t, I0, tau):
-    return I0 * (1 - scp.exp(-t / tau))
-
-
-fitter = scp.Optimize(method="leastsq", usermodels={"recovery": recovery})
-fitter.script = """
-MODEL: RECOVERY
-shape: recovery
-  $ I0: 4000.0, 1.0, none
-  $ tau: 2.0, 0.1, none
-"""
-_ = fitter.fit(signal)
-print(fitter.script)
-prediction = fitter.predict()
+fitter = scp.Optimize(
+    model="saturation_recovery",
+    parameters={
+        "amplitude": {"value": 4000, "bounds": (1, None)},
+        "tau": {"value": 2 * scp.ur.s, "bounds": (0.1 * scp.ur.s, None)},
+    },
+).fit(signal)
+result = fitter.result
+print("Converged:", result.diagnostics["success"])
+print("Apparent recovery time:", result.fitted_parameters["tau"])
+prediction = result.fitted
 ax = signal.plot_scatter(marker="o", label="Measured area", ylabel="Integrated area")
 _ = prediction.plot(ax=ax, clear=False, label="Saturation-recovery fit")
 _ = ax.legend()
-_ = (signal - prediction).plot(marker="o", title="Recovery fit residuals")
+_ = result.residuals.plot(marker="o", title="Recovery fit residuals")
 
 # %% [raw] raw_mimetype="text/restructuredtext"
-# Read ``tau`` from the printed fitted script in seconds (about 2.27 s here).
+# Read ``tau`` with its unit from ``result.fitted_parameters`` (about 2.27 s here).
 # The estimate depends on the phase and integration settings above. The fitted
 # line connects predictions at the measured delays. Residuals are measured
 # minus fitted areas at those same, potentially nonuniform delays.
@@ -197,7 +198,7 @@ _ = (signal - prediction).plot(marker="o", title="Recovery fit residuals")
 # To analyze another resolved band, repeat the integration and fit with that
 # band's fixed ppm limits. Do not reuse a result merely because the delay axis
 # is shared. Preserve the delay coordinate and its units, phase settings,
-# integration limits, fitted script and residuals with the result.
+# integration limits, model, parameter bounds and residuals with the result.
 # See :doc:`cp_buildup` for a series whose independent variable is CP contact
 # time rather than recovery delay.
 

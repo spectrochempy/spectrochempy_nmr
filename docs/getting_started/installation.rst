@@ -44,9 +44,9 @@ then continue below.
 Test the 0.8.0rc1 candidate
 ---------------------------
 
-After the candidate is published, install it explicitly in a separate test
-environment. The new PULSAR Python fitting interface is qualified with the
-published Core ``1.5.0rc1``:
+Install the published candidate explicitly in a separate test environment.
+The native recovery fit and the PULSAR Python fitting interface used in the
+guides require Core ``1.5.0rc1`` or later:
 
 .. code-block:: console
 

@@ -7,6 +7,11 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+* Modernize recovery and PULSAR fitting guides for Core ``1.5.0rc1``:
+  use the native saturation-recovery law and ``CentralTransitionModel``,
+  expose named results and rich fit summaries, and stack the PULSAR fit
+  above its residuals in one figure.
+
 0.8.0rc1 (release candidate)
 ----------------------------
 

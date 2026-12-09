@@ -2,9 +2,11 @@
 Fit a quadrupolar powder line shape with PULSAR
 =================================================
 
-Fit a synthetic spin-5/2 central transition using a PULSAR simulation as
-a custom model in SpectroChemPy. Compare the fit with the input and inspect
-the residuals.
+Fit a synthetic spin-5/2 central transition with
+``scp.nmr.CentralTransitionModel`` and named parameters. Requires NMR
+0.8.0rc1 and Core 1.5.0rc1 or later; see the
+:doc:`candidate installation </getting_started/installation>`.
+Compare the fit with the input and inspect the residuals.
 See the `PULSAR tutorial
 <https://www.spectrochempy.fr/projects/nmr/latest/userguide/pulsar.html>`__ for the frequency grid conventions.
 """
@@ -26,55 +28,77 @@ simulation = dict(
 simulated = pulsar.simulate_central_transition(
     cq_hz=2.6e6, eta=0.55, shift_hz=725, **simulation
 )
-step_hz = simulated.x.data[1] - simulated.x.data[0]
+half_bin = (simulated.x[1] - simulated.x[0]) / 2
 observed = pulsar.broaden(simulated, gaussian_fwhm_hz=115)
-observed.set_coordset(x=simulated.x + (step_hz / 2) * scp.ur.Hz)
+observed.set_coordset(x=simulated.x + half_bin)
 observed = observed[-4000.0:3500.0]
 
-
-def central_transition(x, ampl, cq, eta, shift, fwhm):
-    spectrum = pulsar.simulate_central_transition(
-        cq_hz=cq, eta=eta, shift_hz=shift, **simulation
-    )
-    spectrum = pulsar.broaden(spectrum, gaussian_fwhm_hz=fwhm)
-    spectrum.set_coordset(x=spectrum.x + (step_hz / 2) * scp.ur.Hz)
-    target = scp.Coord(x, units="Hz", rounding=False)
-    return ampl * spectrum.interpolate(coord=target, fill_value=0).data
-
-
+# %%
+# Keep the simulation settings fixed. The model handles bin centres and
+# interpolation onto the observation grid. This numerical parameter contract
+# expects frequency offsets, Cq and FWHM in Hz; no units are inferred.
+# Leave ``result`` as the last expression to show its rich summary and
+# parameter table. The table marks units as undeclared for this numerical model.
+model = scp.nmr.CentralTransitionModel(**simulation, prefix="al_")
+params = model.make_params(
+    al_ampl=scp.Parameter(1, min=0, max=3),
+    al_cq=scp.Parameter(2.5e6, min=2e6, max=3e6),
+    al_eta=scp.Parameter(0.5, min=0.05, max=0.95),
+    al_shift=scp.Parameter(680, min=0, max=1500),
+    al_fwhm=scp.Parameter(100, min=30, max=220),
+)
 fit = scp.Optimize(
-    usermodels={"pulsar": central_transition},
-    amplitude_mode="area",
+    model=model,
+    params=params,
+    bounds_mode="native",
+    method="least_squares",
 )
-fit.script = """
-MODEL: central
-shape: pulsar
-$ ampl: 1, 0, 3
-$ cq: 2500000, 2000000, 3000000
-$ eta: 0.5, 0.05, 0.95
-$ shift: 680, 0, 1500
-$ fwhm: 100, 30, 220
-"""
 result = fit.fit(observed).result
-
-for dataset in (observed, result.fitted, result.residuals):
-    dataset.x.ito("kHz")
-
-_ = scp.plot_multiple(
-    [observed, result.fitted],
-    method="pen",
-    labels=["Simulated input", "Fit"],
-    legend="best",
-    ls=["-", "--"],
-    figsize=(8, 3),
-    xlim=(-4, 3.5),
-    ylabel="Intensity per bin",
-)
-_ = result.residuals.plot(
-    method="pen", figsize=(8, 2), xlim=(-4, 3.5), ylabel="Residual"
-)
+result
 
 # %%
-# The fitted parameters are the amplitude, quadrupolar coupling, asymmetry,
-# isotropic shift and Gaussian width. The script expresses frequencies in Hz.
-# Inspect ``fit.script`` for the optimized values.
+# Convert copies for display; the fitted data and result remain in Hz.
+# Use one figure with the fit above the residuals and a shared frequency axis.
+displayed = [observed, result.fitted.squeeze(), result.residuals.squeeze()]
+displayed = [dataset.copy() for dataset in displayed]
+for dataset in displayed:
+    dataset.x.ito("kHz")
+
+axes = scp.multiplot(
+    [displayed[0], displayed[2]],
+    nrow=2,
+    ncol=1,
+    sharex=True,
+    height_ratios=[3, 1],
+    labels=["Central-transition fit", "Measured minus fitted"],
+    method="pen",
+    figsize=(8, 6),
+    xlim=(-4, 3.5),
+    panel_kwargs=[
+        {"ylabel": "Intensity per bin", "label": "Simulated input"},
+        {"ylabel": "Residual"},
+    ],
+    show=False,
+)
+_ = displayed[1].plot(
+    ax=axes[0],
+    clear=False,
+    label="Fit",
+    ls="--",
+    ylabel="Intensity per bin",
+    show=False,
+)
+axes[0].tick_params(axis="x", labelbottom=False)
+_ = axes[0].legend()
+
+# %%
+# Read adjusted values from ``result.params``; ``params`` retains the initial
+# declarations. Cq, eta, shift and FWHM should be close to 2.6e6 Hz, 0.55,
+# 725 Hz and 115 Hz. Small differences reflect binning and interpolation.
+# This noiseless, same-simulator check demonstrates the
+# workflow, not experimental precision or a unique physical interpretation.
+# ``ampl`` multiplies simulator bin intensities; it is not a continuous area
+# or a population. Keep the simulation window and bin count fixed when comparing
+# amplitudes. Inspect residuals and vary starts, powder accuracy, resolution
+# and sideband coverage before interpreting an experimental fit.
+# See :doc:`/reference/fitting` for explicit units and additive site models.
