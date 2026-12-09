@@ -1,5 +1,5 @@
 # Published runtime versions used to build the release documentation.
 # The NMR checkout is installed separately by .readthedocs.yaml.
 -r requirements-docs.txt
-spectrochempy @ https://files.pythonhosted.org/packages/be/72/37eff1d5cae0c85b5bec2c406cea5cc91c837582742091ed5cf5bef35721/spectrochempy-1.4.0-py3-none-any.whl#sha256=9ecd7959fb3120a589f29bd2bac12918fa16ce8acf32e3db269e0c3e9da82162
-nmrglue-ng @ https://files.pythonhosted.org/packages/b6/a5/37ac61b6876bd192afd70f34c1c5f57d904a280a35662b6d0d5720d2de66/nmrglue_ng-1.6.0-py3-none-any.whl#sha256=4dc0177056f4d187a27f101f3471c2d9415bed66759219c908df44d787f0bada
+spectrochempy @ https://files.pythonhosted.org/packages/63/55/18c70d657e3241fe13f7290d531b09a88c9ab4a8f11fc1d1bcf80d519317/spectrochempy-1.5.0rc1-py3-none-any.whl#sha256=1cb2e62de9d5950cb8e669f3d0154562202be896db7d27197845f1ff35501cd4
+nmrglue-ng @ https://files.pythonhosted.org/packages/f6/12/dd21ef3e744128d17759eaaf00b6103571f0084552d12d2b4906c0524b7f/nmrglue_ng-1.6.3-py3-none-any.whl#sha256=7c0d7aa42ee2186fed42e01519c09aa1fbc8784c4cb3e7c4abaf0e7e6530462f

@@ -151,7 +151,7 @@ test("switches between latest and a separately named stable preview", async () =
     stableSlug: "stable-preview",
   })
   assert.equal(page.select.options[0].disabled, false)
-  assert.equal(page.refreshRequests.length, 0)
+  assert.equal(page.refreshRequests.length, 1)
   page.select.value = "stable"
   page.select.onchange()
   await new Promise(setImmediate)
@@ -279,8 +279,49 @@ test("recovers stable from a stale Addons response with a page-scoped refresh", 
   assert.equal(request.options.cache, "no-store")
 })
 
-test("does not refresh versions when built stable is already present", async () => {
+test("refreshes once to discover a newly activated candidate even when stable is cached", async () => {
   const page = makeHarness({current: latest, active: [latest, stable]})
   await new Promise(setImmediate)
+  assert.equal(page.refreshRequests.length, 1)
+})
+
+const prerelease = {
+  slug: "prerelease", type: "branch", active: true, built: true, hidden: false,
+  urls: {documentation: `${root}prerelease/`},
+}
+
+test("exposes a built candidate only as an explicit third choice", async () => {
+  const page = makeHarness({current: latest, active: [latest, stable, prerelease]})
+  assert.equal(page.select.value, "latest")
+  assert.deepEqual(page.select.options.map(o => o.text), ["stable", "latest dev", "prerelease"])
   assert.equal(page.refreshRequests.length, 0)
+  assert.equal(page.assigned, undefined)
+  page.select.value = "prerelease"
+  page.select.onchange()
+  await new Promise(setImmediate)
+  assert.equal(page.assigned, `${root}prerelease/userguide/reading.html?source=selector#section`)
+})
+
+test("shows the candidate version and falls back when an RC page is missing", async () => {
+  const page = makeHarness({current: prerelease, active: [latest, stable, prerelease], currentLabel: "0.8.0rc1", exists: () => false})
+  assert.equal(page.select.value, "prerelease")
+  assert.equal(page.select.options[2].text, "0.8.0rc1")
+  page.select.value = "stable"
+  page.select.onchange()
+  await new Promise(setImmediate)
+  assert.equal(page.assigned, `${root}stable/`)
+})
+
+for (const state of [{built: false}, {hidden: true}, {active: false}, {type: "tag"}]) {
+  test(`does not advertise an unavailable candidate ${JSON.stringify(state)}`, () => {
+    const page = makeHarness({current: latest, active: [latest, stable, {...prerelease, ...state}]})
+    assert.deepEqual(page.select.options.map(o => o.value), ["stable", "latest"])
+  })
+}
+
+test("discovers an RC from a refreshed Addons response while stable is already cached", async () => {
+  const page = makeHarness({current: latest, active: [latest, stable], refreshedData: {versions: {current: latest, active: [latest, stable, prerelease]}}})
+  await new Promise(setImmediate)
+  assert.deepEqual(page.select.options.map(o => o.value), ["stable", "latest", "prerelease"])
+  assert.equal(page.refreshRequests.length, 1)
 })

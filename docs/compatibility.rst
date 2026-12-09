@@ -1,10 +1,24 @@
 Compatibility and scope
 =======================
 
-This documentation describes the recipes built for NMR 0.7.0 with
-SpectroChemPy 1.4.0. Use the documentation version that matches your
-installation; the development build also covers the Unreleased entries in
-:doc:`changelog`.
+The 0.8.0rc1 candidate documentation uses SpectroChemPy 1.5.0rc1 and
+nmrglue-ng 1.6.3. The new Python PULSAR fitting interface requires the Core
+1.5 API. Existing plugin workflows retain their previous minimum Core
+requirements. Stable NMR 0.7.0 documentation keeps its own Core 1.4.0 runtime.
+Use the documentation version matching your installation; the development
+build also covers the Unreleased entries in :doc:`changelog`.
+
+With Core 1.5, reader failures are reported directly instead of being hidden
+as a ``None`` result. Handle the reader's exception when an acquisition is
+unsupported or invalid; this does not add support for previously unsupported
+storage profiles.
+
+Synthetic MQMAS/STMAS XF2 and automatic shearing are tested against Core
+1.5.0rc1 as well as Core 1.4.0. The plugin accounts for floating-point
+roundoff when marking validated uniform raw time axes as FFT-ready, without
+depending on coordinate copies to repair their linearity. Irregular raw grids
+remain rejected. These repository fixtures do not qualify every external
+acquisition or establish vendor replay equivalence.
 
 Older releases remain usable with their own documented versions. The NMR 0.4
 series requires SpectroChemPy 1.1.0 or later and nmrglue-ng 1.3.0 or later,

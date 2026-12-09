@@ -20,8 +20,9 @@ Open the terminal for the environment you prepared using the Core guide.
 The following command goes in that terminal, not in a notebook.
 
 Use the command matching the tool you used in the Core guide. These commands
-install SpectroChemPy 1.4.0 and NMR 0.7.0, the versions used by the recipes in
-this documentation. For older releases, see :doc:`/compatibility`.
+install the stable pair, SpectroChemPy 1.4.0 and NMR 0.7.0. The candidate
+features described below require the explicit RC installation instead.
+For older releases, see :doc:`/compatibility`.
 
 **If you used uv:**
 
@@ -39,6 +40,28 @@ this documentation. For older releases, see :doc:`/compatibility`.
 the NMR plugin with conda / mamba
 <https://www.spectrochempy.fr/stable/gettingstarted/install/install_adds.html#install-adds-plugins>`_,
 then continue below.
+
+Test the 0.8.0rc1 candidate
+---------------------------
+
+After the candidate is published, install it explicitly in a separate test
+environment. The new PULSAR Python fitting interface is qualified with the
+published Core ``1.5.0rc1``:
+
+.. code-block:: console
+
+   python -m pip install "spectrochempy==1.5.0rc1" "spectrochempy-nmr==0.8.0rc1"
+   python -m pip check
+
+With Conda or mamba, opt into the candidate channel:
+
+.. code-block:: console
+
+   conda install -c spectrocat/label/prerelease -c spectrocat -c conda-forge spectrochempy=1.5.0rc1 spectrochempy-nmr=0.8.0rc1
+
+A normal installation continues to select stable releases. The documentation
+version menu exposes ``prerelease`` once its first build is available; selecting
+it is explicit and does not change the default ``latest`` or stable route.
 
 Open a notebook
 ---------------

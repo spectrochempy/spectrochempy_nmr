@@ -61,6 +61,37 @@ def _acquisition(mode):
 
 
 @pytest.mark.parametrize("mode", MODES)
+@pytest.mark.parametrize("width", [1600, 7681.792463610288, 12019.2307692])
+@pytest.mark.parametrize("points", [4, 8, 16, 32768])
+def test_uniform_time_grid_remains_fft_ready_without_copy_repair(mode, width, points):
+    source, profile = _acquisition(mode)
+    source.data = np.repeat(source.data[..., :1], points, axis=-1)
+    times = np.arange(points) / width
+    source.axes[1].values = times.copy()
+    key = "spectral_widths_hz" if mode == "tppi" else "spectral_width_hz"
+    source.acquisition[key] = (2000, width)
+    dataset = from_interop(source, profile=profile)
+    for candidate in (dataset, dataset.copy(), dataset[..., :12]):
+        assert candidate.x.linear
+        # Retain the established time-coordinate precision contract: older
+        # Core copies/slices can reconstruct the public rounded values.
+        np.testing.assert_allclose(
+            candidate.x.data, times[: candidate.shape[-1]], rtol=1e-10, atol=1e-14
+        )
+    np.testing.assert_array_equal(source.axes[1].values, times)
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_irregular_raw_time_grid_is_rejected_before_linearization(mode):
+    source, profile = _acquisition(mode)
+    source.axes[1].values[7] += 1e-8
+    before = source.axes[1].values.copy()
+    with pytest.raises(ValueError, match="uniform time coordinates"):
+        from_interop(source, profile=profile)
+    np.testing.assert_array_equal(source.axes[1].values, before)
+
+
+@pytest.mark.parametrize("mode", MODES)
 def test_read_process_persists_without_provider_or_experiment_identity(
     mode, monkeypatch, tmp_path
 ):

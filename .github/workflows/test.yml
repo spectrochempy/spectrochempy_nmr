@@ -93,6 +93,47 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  candidate-core:
+    name: Qualify NMR against Core 1.5.0rc1
+    needs: artifacts
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: plugin-dist
+          path: dist
+      - name: Install published candidate Core and built NMR wheel
+        run: |
+          python -m pip install "spectrochempy==1.5.0rc1" dist/*.whl pytest pytest-doctestplus zstandard
+          python -m pip check
+          python -I -c "from importlib.metadata import version; import spectrochempy as scp; assert version('spectrochempy') == '1.5.0rc1'; assert scp.nmr.CentralTransitionModel"
+      - name: Qualify public fitting, processing and import contracts
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+        run: >-
+          python -I -m pytest -ra
+          tests/test_pulsar_fitting.py tests/test_nmr_plugin.py
+          tests/test_processing_architecture.py tests/test_interop_conversion.py
+          tests/test_nmr_units.py tests/test_automatic_xfshear.py
+      - name: Test release routing and RTD controls in a separate process
+        run: python -I -m pytest -q tests/test_prerelease_workflows.py
+      - name: Qualify synthetic Agilent refusals with Core reader-error propagation
+        run: python -I -m pytest -ra tests/qualification/test_agilent_states_public.py -k synthetic
+      - name: Qualify the sdist with the same published candidate Core
+        run: |
+          python -m venv "$RUNNER_TEMP/nmr-rc-sdist"
+          "$RUNNER_TEMP/nmr-rc-sdist/bin/python" -m pip install "spectrochempy==1.5.0rc1" dist/*.tar.gz pytest pytest-doctestplus
+          "$RUNNER_TEMP/nmr-rc-sdist/bin/python" -m pip check
+          "$RUNNER_TEMP/nmr-rc-sdist/bin/python" -I -m pytest -q tests/test_pulsar_fitting.py tests/test_nmr_plugin.py
+
   released-core:
     needs: artifacts
     runs-on: ubuntu-latest

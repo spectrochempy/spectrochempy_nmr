@@ -15,7 +15,7 @@ on:
         required: true
         default: none
         type: choice
-        options: [none, main]
+        options: [none, main, prerelease]
 
 permissions:
   contents: read
@@ -40,6 +40,7 @@ jobs:
           fetch-depth: 0
 
       - name: Validate requested version
+        id: policy
         run: |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == "release" ]]; then
@@ -52,6 +53,10 @@ jobs:
           fi
           test -n "$EXPECTED" || { echo "::error::No expected version provided"; exit 1; }
           echo "EXPECTED=$EXPECTED" >> "$GITHUB_ENV"
+          python .github/scripts/release_contract.py "$EXPECTED" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            python .github/scripts/release_contract.py --event "$GITHUB_EVENT_PATH"
+          fi
           actual=$(python - <<'PY'
           import tomllib
           print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])
@@ -83,9 +88,7 @@ jobs:
           rattler-build-version: v0.77.0
           recipe-path: recipe.yaml
           upload-artifact: false
-          build-args: >-
-            -c spectrocat
-            -c conda-forge
+          build-args: ${{ steps.policy.outputs.conda_channels }}
 
       - name: Move and verify artifact
         run: |
@@ -112,25 +115,31 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Publish to Anaconda.org main
+    name: Publish to the verified release label
     if: >-
       (github.event_name == 'release' && startsWith(github.ref_name, 'spectrochempy-nmr-v')) ||
-      (github.event_name == 'workflow_dispatch' && inputs.publish_to == 'main' && github.ref == 'refs/heads/master')
+      (github.event_name == 'workflow_dispatch' && inputs.publish_to != 'none' && github.ref == 'refs/heads/master')
     needs: build
     runs-on: ubuntu-latest
     environment: conda
     steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
           name: conda-dist
           path: output
 
       - name: Install Anaconda client
-        run: python -m pip install --disable-pip-version-check "anaconda-client==1.13.0"
+        run: python -m pip install --disable-pip-version-check "anaconda-client==1.13.0" zstandard
 
       - name: Publish immutable artifacts
         env:
           ANACONDA_API_TOKEN: ${{ secrets.ANACONDA_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          DISPATCH_VERSION: ${{ inputs.version }}
+          REQUESTED_LABEL: ${{ inputs.publish_to }}
         run: |
           set -euo pipefail
           test -n "${ANACONDA_API_TOKEN:-}" || {
@@ -139,6 +148,22 @@ jobs:
           }
           shopt -s nullglob globstar
           packages=(output/**/*.conda output/**/*.tar.bz2)
+          test "${#packages[@]}" -eq 1 || { echo "::error::Expected one NMR artifact"; exit 1; }
+          tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag="$RELEASE_PREFIX$DISPATCH_VERSION"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > "$RUNNER_TEMP/live-release.json"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$tag^{commit}")" || {
+            echo "::error::Checkout must match the published release tag"; exit 1;
+          }
+          event="$GITHUB_EVENT_PATH"
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            python -c 'import json,sys; print(json.dumps({"action":"published","release":json.load(open(sys.argv[1]))}))' "$RUNNER_TEMP/live-release.json" > "$RUNNER_TEMP/release-event.json"
+            event="$RUNNER_TEMP/release-event.json"
+            args+=(--label "$REQUESTED_LABEL")
+          fi
           for package in "${packages[@]}"; do
-            anaconda --token "$ANACONDA_API_TOKEN" upload --user spectrocat --label main "$package"
+            python .github/scripts/publish_conda.py "$event" "$RUNNER_TEMP/live-release.json" "$package" "${args[@]}"
           done

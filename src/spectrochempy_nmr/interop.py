@@ -222,7 +222,21 @@ def _raw_time_coordinate(axis, size, dim):
         raise ValueError(
             "from_interop raw 2D requires uniform time coordinates starting at zero"
         )
-    return coord
+    # Keep the physical grid validation above independent of Coord's
+    # linearization. Binary roundoff in consecutive differences at 15 digits
+    # can otherwise leave a validated uniform time axis marked nonlinear.
+    # Core >=1.5 preserves that flag through assignment/copies, so an FFT
+    # must not depend on older Core copies silently relinearizing this axis.
+    # linearize_below is a percentage. Include both binary cancellation in
+    # adjacent differences (growing with grid length) and the relative
+    # decimal quantum used by Coord.spacings at this significant precision.
+    relative_roundoff = size * np.finfo(float).eps + 10.0 ** (1 - coord.sigdigits)
+    return _axis_coordinate(
+        axis,
+        size,
+        dim,
+        linearize_below=100 * relative_roundoff,
+    )
 
 
 def _from_2d(result, data):
