@@ -82,7 +82,15 @@
     };
   }
 
+  function prereleaseVersion(versions) {
+    return versions.active.find((version) =>
+      version.slug === 'prerelease' && version.type === 'branch' &&
+      version.active !== false && version.built && !version.hidden && documentationRoot(version),
+    );
+  }
+
   function currentVersionLabel(current, stable, latest, container) {
+    if (current.slug === 'prerelease') return container.dataset.currentVersionLabel || 'prerelease';
     if (sameVersion(current, stable)) {
       return container.dataset.currentVersionLabel || 'stable';
     }
@@ -153,14 +161,17 @@
       const current = versions.current;
       const stable = stableVersion(versions, container);
       const latest = latestVersion(versions, container);
+      const prerelease = prereleaseVersion(versions);
       const currentIsStable = sameVersion(current, stable);
       const currentIsLatest = sameVersion(current, latest) || current.slug === 'latest';
-      const currentKey = currentIsStable ? 'stable' : currentIsLatest ? 'latest' : 'current';
+      const currentIsPrerelease = prerelease && sameVersion(current, prerelease);
+      const currentKey = currentIsStable ? 'stable' : currentIsLatest ? 'latest' : currentIsPrerelease ? 'prerelease' : 'current';
       const currentLabel = currentVersionLabel(current, stable, latest, container);
       const targets = new Map([
         ['stable', stable],
         ['latest', latest],
       ]);
+      if (prerelease) targets.set('prerelease', prerelease);
 
       select.replaceChildren();
       if (currentKey === 'current') {
@@ -168,15 +179,17 @@
         currentOption.disabled = true;
         select.add(currentOption);
       }
-      for (const [key, label] of [
+      const options = [
         ['stable', currentKey === 'stable' ? currentLabel : 'stable'],
         ['latest', currentKey === 'latest' ? currentLabel : 'latest dev'],
-      ]) {
+      ];
+      if (prerelease) options.push(['prerelease', currentKey === 'prerelease' ? currentLabel : 'prerelease']);
+      for (const [key, label] of options) {
         const option = new Option(label, key, currentKey === key, currentKey === key);
         option.title =
           key === 'stable'
             ? 'Stable documentation'
-            : 'Latest development documentation';
+            : key === 'prerelease' ? 'Opt-in release-candidate documentation' : 'Latest development documentation';
         option.disabled = key === 'stable' && !stable.available;
         select.add(option);
       }
@@ -197,7 +210,7 @@
     const versions = data?.versions;
     if (refreshRequested || !versions?.current || !Array.isArray(versions.active)) return;
     const containers = Array.from(document.querySelectorAll('.nmr-version-switcher'));
-    if (containers.some((container) => versions.active.some((version) =>
+    if (prereleaseVersion(versions) && containers.some((container) => versions.active.some((version) =>
       version.slug === container.dataset.stableFallbackSlug && version.built && !version.hidden,
     ))) return;
     refreshRequested = true;

@@ -7,6 +7,14 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+0.8.0rc1 (release candidate)
+----------------------------
+
+This candidate is qualified against SpectroChemPy ``1.5.0rc1`` for the new
+Python fitting interface. Existing workflows retain their previous Core
+requirements. Install the candidate explicitly; it does not replace the stable
+release or stable documentation by default.
+
 * Prepare ``scp.nmr.CentralTransitionModel`` for the Core 1.5 Python fitting
   API, with named parameters, additive composition, explicit parameter links,
   an optional unit contract and the existing ideal/finite-pulse PULSAR cache

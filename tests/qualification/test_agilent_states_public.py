@@ -3,6 +3,7 @@
 import hashlib
 import os
 from importlib import import_module
+from importlib.metadata import version
 from inspect import signature
 from pathlib import Path
 
@@ -10,10 +11,20 @@ import numpy as np
 import pytest
 from nmrglue import interop
 from nmrglue import varian
+from packaging.version import Version
 
 import spectrochempy as scp
 from spectrochempy.utils.exceptions import SpectroChemPyError
 import spectrochempy_nmr.interop as adapter
+
+
+def _reject_unsupported_read(path):
+    # Core 1.5 propagates reader errors instead of masking them as None.
+    if Version(version("spectrochempy")) >= Version("1.5.0rc1"):
+        with pytest.raises((NotImplementedError, SpectroChemPyError, ValueError)):
+            scp.read_agilent(path)
+    else:
+        assert scp.read_agilent(path) is None
 
 
 def _check_public_2d(path, monkeypatch, profile="states"):
@@ -233,7 +244,7 @@ def test_synthetic_imaging_topology_uses_compatibility(synthetic_states, monkeyp
         return metadata, data
 
     monkeypatch.setattr(reader, "read_varian", spy)
-    assert scp.read_agilent(path) is None
+    _reject_unsupported_read(path)
     assert shapes == [(2, 2, 4)]
 
 
@@ -346,7 +357,7 @@ def test_synthetic_tppi_secondary_dimension_uses_compatibility(
         pytest.fail("ambiguous indirect dimensions reached from_interop")
 
     monkeypatch.setattr(adapter, "from_interop", reject_normalized)
-    assert scp.read_agilent(path) is None
+    _reject_unsupported_read(path)
 
 
 @pytest.mark.skipif(

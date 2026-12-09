@@ -24,14 +24,24 @@ _nmr_stable_fallback_slug = os.environ.get("NMR_DOCS_STABLE_SLUG", "stable")
 _release_tag = f"spectrochempy-nmr-v{spectrochempy_nmr.NMRPlugin.version}"
 _tagged_release = _rtd_tag == _release_tag
 _stable_build = _rtd_version == _nmr_stable_fallback_slug
+_prerelease_build = bool(
+    re.fullmatch(r"\d+\.\d+\.\d+rc[1-9]\d*", spectrochempy_nmr.NMRPlugin.version)
+) and (
+    _rtd_version == "prerelease"
+    or _tagged_release
+    or bool(os.environ.get("NMR_DOCS_RELEASE"))
+)
 _release_build = (
-    bool(os.environ.get("NMR_DOCS_RELEASE")) or _tagged_release or _stable_build
+    bool(os.environ.get("NMR_DOCS_RELEASE"))
+    or _tagged_release
+    or _stable_build
+    or _prerelease_build
 )
 github_ref = os.environ.get("NMR_DOCS_GITHUB_REF", "").strip() or (
     _rtd_tag
     if _tagged_release
     else os.environ.get("READTHEDOCS_GIT_COMMIT_HASH", "")
-    if _stable_build
+    if _stable_build or _prerelease_build
     else "master"
 )
 version = spectrochempy_nmr.NMRPlugin.version if _release_build else "Unreleased"
@@ -56,7 +66,9 @@ templates_path = ["_templates"]
 core_docs_url = os.environ.get(
     "NMR_CORE_DOCS_URL",
     (
-        "https://www.spectrochempy.fr/1.4.0/"
+        "https://www.spectrochempy.fr/prerelease/"
+        if _prerelease_build
+        else "https://www.spectrochempy.fr/1.4.0/"
         if _tagged_release or _stable_build
         else "https://www.spectrochempy.fr/latest/"
     ),
@@ -64,14 +76,17 @@ core_docs_url = os.environ.get(
 if _release_build:
     core_docs_version = core_docs_url.rsplit("/", maxsplit=1)[-1]
     immutable_ref = re.fullmatch(r"[0-9a-f]{40}", github_ref) or re.fullmatch(
-        r"spectrochempy-nmr-v\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", github_ref
+        r"spectrochempy-nmr-v\d+\.\d+\.\d+(?:rc[1-9]\d*)?(?:[-+][0-9A-Za-z.-]+)?",
+        github_ref,
     )
     if not immutable_ref:
         raise RuntimeError(
             "release builds require a commit SHA or spectrochempy-nmr-vX.Y.Z tag"
         )
-    if not re.fullmatch(
-        r"(?:(?:spectrochempy-)?v)?\d+\.\d+(?:\.\d+)?(?:[-+][0-9A-Za-z.-]+)?",
+    if not (
+        _prerelease_build and core_docs_version == "prerelease"
+    ) and not re.fullmatch(
+        r"(?:(?:spectrochempy-)?v)?\d+\.\d+(?:\.\d+)?(?:rc[1-9]\d*)?(?:[-+][0-9A-Za-z.-]+)?",
         core_docs_version,
     ):
         raise RuntimeError("release builds require a fixed NMR_CORE_DOCS_URL")
@@ -181,7 +196,7 @@ html_theme_options = {
 }
 html_context = {
     "core_docs_url": core_docs_url,
-    "nmr_docs_noindex": os.environ.get("NMR_DOCS_NOINDEX") == "1",
+    "nmr_docs_noindex": os.environ.get("NMR_DOCS_NOINDEX") == "1" or _prerelease_build,
     "nmr_rtd_project_slug": os.environ.get("READTHEDOCS_PROJECT", "spectrochempy-nmr"),
     "nmr_search_version": _rtd_version or ("stable" if _release_build else "latest"),
     "nmr_search_label": release if _release_build else "latest",
@@ -200,6 +215,11 @@ html_context = {
     "github_version": github_ref,
     "doc_path": "docs",
 }
+if _prerelease_build:
+    html_theme_options["announcement"] = (
+        f"Release-candidate documentation: NMR {release}, Core {spectrochempy.__version__}. "
+        f'<a href="{_nmr_docs_root_url}{_nmr_stable_fallback_slug}/">Stable documentation</a>.'
+    )
 html_additional_pages = {"local-search": "local-search.html"}
 
 # The public gallery examples are sourced from this checkout. They are rendered

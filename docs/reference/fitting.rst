@@ -3,7 +3,7 @@ PULSAR models for Python fitting
 
 ``scp.nmr.CentralTransitionModel`` prepares a single quadrupolar site for
 ``scp.Optimize(model=..., params=...)``. It requires the new Core 1.5 fitting
-API, currently also available in development Core. Other plugin workflows
+API, available in the published ``1.5.0rc1`` candidate. Other plugin workflows
 retain their existing Core requirements; importing the plugin does not load
 this optional fitting interface. The script-based TopSpin adapter is unchanged.
 
