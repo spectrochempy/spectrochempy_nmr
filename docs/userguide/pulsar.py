@@ -176,9 +176,13 @@ _ = scp.plot_multiple(
 # %% [markdown]
 # ## Fit a central transition
 #
-# Pass a PULSAR line shape to `scp.Optimize` as a user model. The model
-# returns intensities on the observed frequency grid. In this example,
-# the frequency coordinate contains offsets in Hz.
+# Use `scp.nmr.CentralTransitionModel` with named parameters. This fitting
+# section requires NMR 0.8.0rc1 and Core 1.5.0rc1 or later. The model handles
+# Gaussian broadening, bin centres and interpolation onto the observed grid.
+# In this numerical parameter contract, the coordinate and all frequency
+# parameters contain magnitudes in Hz; no unit conversion is inferred.
+# Leave `result` as the last cell expression to display the rich fit summary
+# and parameter table. Units are marked as undeclared for this numerical model.
 #
 # The input is a simulated central transition with Gaussian broadening
 # of 115 Hz FWHM applied by `pulsar.broaden()`. The half-bin offset moves
@@ -203,57 +207,85 @@ observed.set_coordset(x=simulated.x + half_bin)
 observed = observed[-4000.0:3500.0]
 
 
-def central_transition(x, ampl, cq, eta, shift, fwhm):
-    spectrum = pulsar.simulate_central_transition(
-        cq_hz=cq, eta=eta, shift_hz=shift, **simulation
-    )
-    spectrum = pulsar.broaden(spectrum, gaussian_fwhm_hz=fwhm)
-    spectrum.x += half_bin
-    return ampl * spectrum.interpolate(dim="x", coord=x, fill_value=0).data
-
-
+model = scp.nmr.CentralTransitionModel(**simulation, prefix="al_")
+params = model.make_params(
+    al_ampl=scp.Parameter(1, min=0, max=3),
+    al_cq=scp.Parameter(2.5e6, min=2e6, max=3e6),
+    al_eta=scp.Parameter(0.5, min=0.05, max=0.95),
+    al_shift=scp.Parameter(680, min=0, max=1500),
+    al_fwhm=scp.Parameter(100, min=30, max=220),
+)
 fit = scp.Optimize(
-    usermodels={"pulsar": central_transition},
-    amplitude_mode="area",
+    model=model,
+    params=params,
+    bounds_mode="native",
+    method="least_squares",
 )
-fit.script = """
-MODEL: central
-shape: pulsar
-$ ampl: 1, 0, 3
-$ cq: 2500000, 2000000, 3000000
-$ eta: 0.5, 0.05, 0.95
-$ shift: 680, 0, 1500
-$ fwhm: 100, 30, 220
-"""
 result = fit.fit(observed).result
-
-for dataset in (observed, result.fitted, result.residuals):
-    dataset.x.ito("kHz")
-
-_ = scp.plot_multiple(
-    [observed, result.fitted],
-    method="pen",
-    labels=["Simulated input", "Fit"],
-    legend="best",
-    ls=["-", "--"],
-    figsize=(8, 3),
-    xlim=(-4, 3.5),
-    ylabel="Intensity per bin",
-)
-_ = result.residuals.plot(
-    method="pen", figsize=(8, 2), xlim=(-4, 3.5), ylabel="Residual"
-)
+result
 
 # %% [markdown]
-# The fit varies the quadrupolar coupling, asymmetry, isotropic shift,
-# Gaussian width and a nonnegative amplitude. The script expresses
-# `cq`, `shift` and `fwhm` in Hz. Read the optimized values from
-# `fit.script` and the spectra and fit diagnostics from `fit.result`.
+# Show the fit above the residuals in one figure with a shared frequency axis.
+# Convert copies for display, keeping the result in Hz.
+
+# %%
+displayed = [observed, result.fitted.squeeze(), result.residuals.squeeze()]
+displayed = [dataset.copy() for dataset in displayed]
+for dataset in displayed:
+    dataset.x.ito("kHz")
+
+axes = scp.multiplot(
+    [displayed[0], displayed[2]],
+    nrow=2,
+    ncol=1,
+    sharex=True,
+    height_ratios=[3, 1],
+    labels=["Central-transition fit", "Measured minus fitted"],
+    method="pen",
+    figsize=(8, 6),
+    xlim=(-4, 3.5),
+    panel_kwargs=[
+        {"ylabel": "Intensity per bin", "label": "Simulated input"},
+        {"ylabel": "Residual"},
+    ],
+    show=False,
+)
+_ = displayed[1].plot(
+    ax=axes[0],
+    clear=False,
+    label="Fit",
+    ls="--",
+    ylabel="Intensity per bin",
+    show=False,
+)
+axes[0].tick_params(axis="x", labelbottom=False)
+_ = axes[0].legend()
+
+# %% [markdown]
+# Read optimized values from `result.params`; `params` retains the initial
+# declarations. Cq, eta, shift and FWHM should be close to 2.6e6 Hz, 0.55,
+# 725 Hz and 115 Hz. Small differences reflect binning and interpolation.
+# The plots use copies converted to kHz; the fitted data
+# and parameter values remain in Hz.
+#
+# The amplitude multiplies simulator bin intensities. It is not a continuous
+# spectral area or a population; keep the simulation window and bin count
+# fixed when comparing it. The optional typed model contract converts compatible
+# frequency units explicitly; see the reference linked below.
 # Choose bounds that keep the selected transitions inside the simulation
 # window. This synthetic fit checks parameter recovery with the same
 # model used to generate the input. For measured data, inspect the
 # residuals and repeat the fit with different starting values and a
 # finer powder mesh before interpreting the parameters.
+#
+# %% [raw] raw_mimetype="text/restructuredtext"
+# See :doc:`/getting_started/installation` for the candidate environment and
+# :doc:`/reference/fitting` for explicit units, prefixes, links and additive
+# composition. The executable :doc:`gallery example
+# </examples/gallery/simulation/plot_fit_central_transition>` contains the
+# same fit as a short standalone script.
+#
+# %% [markdown]
 #
 # ## Scope of the checks
 #
