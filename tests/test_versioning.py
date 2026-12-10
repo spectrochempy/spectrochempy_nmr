@@ -145,3 +145,31 @@ def test_dynamic_bootstrap_keeps_tag_with_newer_master_docs(request):
         )
     _git(repo, "checkout", "--detach", release_sha)
     assert scm_version(repo) == "0.8.0"
+
+
+@pytest.mark.parametrize(
+    "workflow,job",
+    [
+        ("test.yml", "artifacts"),
+        ("agilent-qualification.yml", "agilent-real"),
+        ("publish.yml", "build"),
+        ("publish_conda.yml", "build"),
+    ],
+)
+def test_source_build_checkout_retains_nmr_version(version_repo, workflow, job):
+    repo = version_repo
+    for _ in range(5):
+        _git(repo, "commit", "--allow-empty", "-m", "development")
+    config = yaml.safe_load((ROOT / ".github/workflows" / workflow).read_text())
+    checkout = next(
+        step
+        for step in config["jobs"][job]["steps"]
+        if step.get("uses", "").startswith("actions/checkout@")
+    )
+    depth = checkout.get("with", {}).get("fetch-depth", 1)
+    clone = repo.with_name(repo.name + "-workflow-checkout")
+    args = ["clone"]
+    if int(depth):
+        args += ["--depth", str(depth)]
+    _git(repo.parent, *args, repo.as_uri(), str(clone))
+    assert scm_version(clone) == "0.8.0rc2.dev5"
