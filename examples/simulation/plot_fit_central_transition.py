@@ -102,3 +102,10 @@ _ = axes[0].legend()
 # amplitudes. Inspect residuals and vary starts, powder accuracy, resolution
 # and sideband coverage before interpreting an experimental fit.
 # See :doc:`/reference/fitting` for explicit units and additive site models.
+
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore

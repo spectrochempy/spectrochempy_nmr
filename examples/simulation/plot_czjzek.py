@@ -50,7 +50,6 @@ for samples, bins in ((couplings, 45), (asymmetries, 30)):
             show=False,
         )
     _ = ax.legend()
-scp.show()
 
 # %%
 # Average the spectra over the distribution
@@ -85,3 +84,10 @@ _ = scp.plot_multiple(
     xlim=(1, 7),
     ylabel="Bin mass",
 )
+
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore

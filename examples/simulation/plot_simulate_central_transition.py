@@ -37,3 +37,10 @@ _ = scp.plot_multiple(
     ylabel="Intensity per bin",
     secondary_x=("Chemical shift / ppm", lambda khz: 10 * khz, lambda ppm: ppm / 10),
 )
+
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore

@@ -19,3 +19,10 @@ spectrum = scp.nmr.Experiment(phased).xfshear(
 )
 plane = scp.nmr.Experiment(spectrum).RR
 _ = plane[:, -10.0:-60.0].plot(method="contour", start=0.1, nlevels=8)
+
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore

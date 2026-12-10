@@ -49,3 +49,10 @@ _ = scp.plot_multiple(
     figsize=(8, 3),
     xlim=(-3000, 1500),
 )
+
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore

@@ -54,3 +54,10 @@ print(fit.script)
 ax = signal.plot_scatter(marker="o", label="Measured area", ylabel="Integrated area")
 _ = fit.predict().plot(ax=ax, clear=False, label="CP fit")
 _ = ax.legend()
+
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore

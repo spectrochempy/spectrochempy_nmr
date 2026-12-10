@@ -32,3 +32,10 @@ _ = region.plot(method="contour")
 # Integrate along F2 and then F1. The area includes both axis units.
 area = region.trapezoid(dim="x").trapezoid(dim="y")
 area
+
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore

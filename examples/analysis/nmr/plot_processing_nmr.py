@@ -56,3 +56,10 @@ _ = fitter.fit(corrected)
 # %%
 # Compare the fitted profile with the observed spectrum and inspect the residual.
 _ = fitter.plot_merit()
+
+# %%
+
+# sphinx_gallery_start_ignore
+if __name__ == "__main__":
+    scp.show()
+# sphinx_gallery_end_ignore
