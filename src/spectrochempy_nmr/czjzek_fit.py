@@ -7,9 +7,18 @@ import numpy as np
 from scipy.optimize import OptimizeResult
 from scipy.optimize import minimize
 
+from ._result_display import _result_html, _result_text
 from .czjzek import simulate_czjzek
 from .czjzek_library import CzjzekRFLibrary
 from .pulsar import PhaseCycle
+
+
+def _display_number(value):
+    if value is None:
+        return "Not reported"
+    if not np.isfinite(value):
+        return "Unavailable (non-finite)"
+    return f"{value:.6g}"
 
 
 @dataclass(frozen=True)
@@ -20,13 +29,81 @@ class CzjzekFitStage:
     seconds: float
     propagations: int
 
+    def _display_fields(self):
+        optimization = self.optimization
+        success = optimization.get("success")
+        if success is None:
+            status = "Not reported"
+        else:
+            status = "Converged" if success else "Not converged"
+        seconds = _display_number(self.seconds)
+        if self.seconds is not None and np.isfinite(self.seconds):
+            seconds += " s"
+        summary = [
+            ("Optimizer", status),
+            ("Objective", _display_number(optimization.get("fun"))),
+            ("Elapsed time", seconds),
+            ("Exact RF propagations", str(self.propagations)),
+        ]
+        parameters = optimization.get("x")
+        if parameters is None:
+            outputs = [("Parameters", "Not reported")]
+        else:
+            outputs = [
+                (f"Parameter [{index}]", _display_number(value))
+                for index, value in enumerate(parameters)
+            ] or [("Parameters", "None")]
+        diagnostics = [
+            ("Optimizer message", str(optimization.get("message", "Not reported"))),
+            ("Optimizer status code", str(optimization.get("status", "Not reported"))),
+        ]
+        for key, label in (("nit", "Iterations"), ("nfev", "Objective evaluations")):
+            if key in optimization:
+                diagnostics.append((label, str(optimization[key])))
+        return summary, outputs, diagnostics
+
+    def __repr__(self):
+        return _result_text("Czjzek fit stage", *self._display_fields())
+
+    def _repr_html_(self):
+        return _result_html("Czjzek fit stage", *self._display_fields())
+
 
 @dataclass(frozen=True)
 class CzjzekFitResult:
-    """Fit stages. The final parameter estimates are in `direct.optimization.x`."""
+    """Fit stages. The final parameter estimates are in `direct.optimization.x`.
+
+    Display directly in a notebook or print a compact summary. Parameter indices
+    follow the objective callback's vector; parameter names and units are not
+    stored. The generic objective has no inferred units or statistical meaning.
+    Optimizer convergence does not establish scientific validity or uncertainty.
+    Display formatting leaves both stages and their full-precision values intact.
+    """
 
     direct: CzjzekFitStage
     interpolated: CzjzekFitStage | None = None
+
+    def _display_fields(self):
+        summary, outputs, diagnostics = self.direct._display_fields()
+        summary = [("Final stage", "Direct simulation"), *summary]
+        diagnostics = [(f"Direct {key.lower()}", value) for key, value in diagnostics]
+        if self.interpolated is None:
+            summary.append(("Library initialization", "Not used"))
+        else:
+            summary.append(("Library initialization", "Available"))
+            fields = self.interpolated._display_fields()
+            diagnostics.extend(
+                (f"Initialization {key.lower()}", value)
+                for group in fields
+                for key, value in group
+            )
+        return summary, outputs, diagnostics
+
+    def __repr__(self):
+        return _result_text("Czjzek fit", *self._display_fields())
+
+    def _repr_html_(self):
+        return _result_html("Czjzek fit", *self._display_fields())
 
 
 def fit_czjzek(

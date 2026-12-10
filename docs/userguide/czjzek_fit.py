@@ -164,9 +164,9 @@ fitted = processed(
         model(sigma), events=events, samples=16, seed=7, **settings
     )
 )
-print(
-    f"Direct fit: sigma = {sigma:.2f} kHz; success = {result.direct.optimization.success}"
-)
+# %%
+# Inspect the final direct fit; parameter [0] is sigma in kHz in this objective.
+result
 
 # %% [markdown]
 # Always read final parameters and optimizer status from `result.direct`.
@@ -176,8 +176,10 @@ print(
 # Remove `library=library` to run a direct-only fit with the same objective.
 
 # %%
-print(f"Interpolated initialization: {result.interpolated.optimization.x[0]:.2f} kHz")
-print(f"Relative squared residual: {result.direct.optimization.fun:.3g}")
+# Inspect the initialization independently when comparing the two stages.
+result.interpolated
+
+# %%
 _ = scp.plot_multiple(
     [observed, fitted, observed - fitted],
     labels=["Synthetic observation", "Direct fit", "Residual"],

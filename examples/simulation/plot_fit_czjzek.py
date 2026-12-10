@@ -57,9 +57,11 @@ fitted = processed(
         model(sigma), events=events, samples=16, seed=7, **settings
     )
 )
-print(
-    f"Direct fit: sigma = {sigma:.2f} kHz; success = {result.direct.optimization.success}"
-)
+# %%
+# Inspect the final direct fit; parameter [0] is sigma in kHz in this objective.
+result
+
+# %%
 
 _ = scp.plot_multiple(
     [observed, fitted, observed - fitted],

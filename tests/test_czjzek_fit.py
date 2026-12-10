@@ -46,6 +46,8 @@ def test_two_stage_retains_direct_result_and_tracks_library_fallbacks(bandwidth)
     assert result.interpolated.optimization.success
     assert 0 < result.interpolated.propagations < result.interpolated.optimization.nfev
     assert result.direct.optimization.success
+    assert "Converged" in result._repr_html_()
+    assert "Czjzek fit stage" in result.interpolated._repr_html_()
     assert result.direct.propagations == result.direct.optimization.nfev
     np.testing.assert_allclose(result.direct.optimization.x, [500], atol=1e-4)
 
