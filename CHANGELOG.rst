@@ -7,6 +7,12 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+* Add ``scp.nmr.lorentzian`` for synthetic complex spectra, using the Core
+  ``complex_lorentzian`` helper with explicit intensity units, copied grids and
+  masks, frequency-domain metadata and provenance. Phase rotation uses ``pk``.
+  This feature requires a Core build providing the new helper.
+  (`#220 <https://github.com/spectrochempy/spectrochempy_nmr/pull/220>`_)
+
 * Derive package and plugin versions automatically from the NMR Git tags,
   including development commit counts and a marker for local modifications.
   Keep the same installed version in wheels, source distributions and plugin

@@ -19,6 +19,8 @@ build:
     pre_install:
       # RTD may inject Sphinx configuration; this must not make a release dirty.
       - git update-index --assume-unchanged docs/conf.py
+    post_install:
+      - python docs/install_development_core.py
     pre_build:
       - python docs/fetch_gallery_data.py
     build:

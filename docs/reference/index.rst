@@ -15,6 +15,7 @@ one function or class.
    isotopes
    interop
    core_operations
+   profiles
    simulation
    fitting
    czjzek
