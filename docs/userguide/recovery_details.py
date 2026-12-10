@@ -73,7 +73,9 @@ f2 = weighted.fft(dim="x")
 phase = scp.nmr.apk(f2[-1].squeeze()[-140.0:-80.0], order=0, apply=False)
 if not phase.estimate.success:
     raise RuntimeError(phase.estimate.message)
-print(phase.estimate)
+phase
+
+# %%
 spectrum = f2.pk(phc0=phase.estimate.p0 * scp.ur.deg, phc1=0 * scp.ur.deg)
 _ = spectrum.real.plot(
     method="lines",

@@ -167,3 +167,108 @@ def test_asls_is_invariant_to_masked_sample_values(spectrum, hidden):
     ):
         np.testing.assert_array_equal(actual.mask, source.mask)
         np.testing.assert_allclose(actual.data[valid], reference.data[valid])
+
+
+@pytest.mark.parametrize("apply", [True, False])
+def test_autophase_result_display_preserves_estimate_and_outputs(spectrum, apply):
+    from dataclasses import asdict
+
+    from IPython.core.formatters import DisplayFormatter
+
+    source, _ = spectrum
+    source_before = source.copy()
+    result = autophase(source, method="dispa", references=[(780, 821, 1)], apply=apply)
+    estimate_before = asdict(result.estimate)
+    phased_before = result.phased.copy() if apply else None
+    history_before = result.phased.history_entries if apply else None
+    text = repr(result)
+    html = result._repr_html_()
+    mime, _ = DisplayFormatter().format(result)
+    assert mime["text/html"] == html
+    assert "Automatic phase correction" in html
+    assert "Converged" in html and "Converged" in text
+    assert "Phase at index zero (p0)" in html
+    assert "Phase across the full grid (p1)" in html
+    assert f"{result.estimate.p0:.6g} °" in html
+    assert "Diagnostics" in html and "Outputs" in html
+    assert "Score before" in html and "Score after" in html
+    assert "Function evaluations" in html
+    assert "PhaseEstimate(" not in text
+    assert "data=" not in text
+    if apply:
+        assert "NDDataset — shape (2048,)" in html
+        np.testing.assert_array_equal(result.phased.data, phased_before.data)
+        np.testing.assert_array_equal(result.phased.mask, phased_before.mask)
+        np.testing.assert_array_equal(result.phased.x.data, phased_before.x.data)
+        assert result.phased.history_entries == history_before
+    else:
+        assert html.count("Not produced") == 3
+        assert result.phased is None
+    assert asdict(result.estimate) == estimate_before
+    assert result.estimate.p0 != float(f"{result.estimate.p0:.6g}")
+    np.testing.assert_array_equal(source.data, source_before.data)
+    np.testing.assert_array_equal(source.mask, source_before.mask)
+    assert source.history_entries == source_before.history_entries
+
+
+def test_autophase_result_display_with_baseline_and_units(spectrum):
+    source, _ = spectrum
+    source.units = "V"
+    result = autophase(
+        source,
+        method="dispa",
+        references=[(780, 821, 1)],
+        baseline_options={"model": "asls", "lamb": 1e9},
+    )
+    snapshots = [
+        output.copy() for output in (result.phased, result.baseline, result.corrected)
+    ]
+    html = result._repr_html_()
+    assert "Not produced" not in html
+    assert html.count("NDDataset — shape (2048,), V") == 3
+    assert "Real baseline (baseline)" in html
+    assert "Corrected real spectrum (corrected)" in html
+    for output, before in zip(
+        (result.phased, result.baseline, result.corrected), snapshots
+    ):
+        np.testing.assert_array_equal(output.data, before.data)
+        np.testing.assert_array_equal(output.mask, before.mask)
+        assert output.units == before.units
+        assert output.history_entries == before.history_entries
+
+
+def test_autophase_result_failed_solver_and_html_escaping(spectrum, monkeypatch):
+    from dataclasses import fields
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from nmrglue.process import proc_autophase
+
+    module = import_module("spectrochempy_nmr.processing.autophase")
+    estimate = SimpleNamespace(
+        p0=12.3456789012345,
+        p1=-4.5,
+        success=False,
+        message='<script>alert("failed")</script> & no convergence',
+        score_before=float("inf"),
+        score_after=float("nan"),
+        nfev=3,
+    )
+    monkeypatch.setattr(proc_autophase, "estimate_phase", lambda *a, **k: estimate)
+    source, _ = spectrum
+    result = autophase(source)
+    assert result.estimate is estimate
+    assert [field.name for field in fields(result)] == [
+        "estimate",
+        "phased",
+        "baseline",
+        "corrected",
+    ]
+    html = result._repr_html_()
+    assert "Did not converge" in html and "Did not converge" in str(result)
+    assert html.count("Not produced") == 3
+    assert "<script>" not in html
+    assert "&lt;script&gt;" in html and "&amp;" in html
+    assert "inf" in html and "nan" in html
+    assert result.estimate.p0 == 12.3456789012345
+    assert isinstance(result, module.AutoPhaseResult)
