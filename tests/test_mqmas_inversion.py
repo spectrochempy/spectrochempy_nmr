@@ -184,3 +184,11 @@ def test_mqmas_fit_rms_matches_unmasked_peak_reference_and_display_is_read_only(
         result.reconstructed,
         result.residual,
     )
+
+
+def test_mqmas_result_large_finite_fraction_does_not_display_as_infinite():
+    from dataclasses import replace
+
+    result = replace(_display_result(), rms=1e307)
+    assert "1e+307 × 100 %" in result._repr_html_()
+    assert result.rms == 1e307

@@ -10,6 +10,7 @@ Unreleased
 * Show MQMAS inversion results directly in notebooks and consoles with
   peak-relative RMS errors, the regularized objective, named dataset outputs
   and optional MAS scaling. Preserve all numerical fields and calculations.
+  (`#222 <https://github.com/spectrochempy/spectrochempy_nmr/pull/222>`_)
 
 * Add ``scp.nmr.gaussian``, ``scp.nmr.voigt`` and ``scp.nmr.pseudovoigt``
   for synthetic complex spectra, delegating both channels to the matching

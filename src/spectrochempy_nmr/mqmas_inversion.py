@@ -182,6 +182,8 @@ class FitResult:
                 return "Not reported"
             if not np.isfinite(value):
                 return "Unavailable (non-finite)"
+            if percent and abs(value) > np.finfo(float).max / 100:
+                return f"{value:.6g} × 100 %"
             return f"{100 * value:.6g} %" if percent else f"{value:.6g}"
 
         has_mas = any(
