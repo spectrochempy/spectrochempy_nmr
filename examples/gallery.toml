@@ -201,3 +201,8 @@ section_ref = "examples-simulation-index"
 path = "analysis/nmr/plot_mqmas_joint_inversion.py"
 section = "Analysis"
 section_ref = "examples-analysis-index"
+
+[[examples]]
+path = "processing/nmr/plot_autophase_result.py"
+section = "NMR processing"
+section_ref = "examples-processing-nmr-index"

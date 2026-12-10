@@ -34,6 +34,7 @@ JEOL_DATA = {
 
 def _has_nmr_example_data(example: Path) -> bool:
     if example.stem in {
+        "plot_autophase_result",
         "plot_fit_central_transition",
         "plot_simulate_central_transition",
         "plot_processing_nmr_2d",

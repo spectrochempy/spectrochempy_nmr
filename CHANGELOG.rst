@@ -7,6 +7,10 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+* Show automatic phase correction results directly in notebooks with correction
+  angles, available outputs and solver diagnostics, plus a compact console view.
+  Existing estimates, dataset outputs and processing algorithms are unchanged.
+
 * Modernize recovery and PULSAR fitting guides for Core ``1.5.0rc1``:
   use the native saturation-recovery law and ``CentralTransitionModel``,
   expose named results and rich fit summaries, and stack the PULSAR fit

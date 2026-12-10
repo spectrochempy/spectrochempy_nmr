@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from html import escape
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -11,6 +12,7 @@ from spectrochempy import Baseline
 from spectrochempy import CoordSet
 from spectrochempy import NDDataset
 from spectrochempy import ur
+from spectrochempy.utils.print import DisplayItem, DisplaySection, _render_sections
 from spectrochempy.core.dataset.nddataset import _history_selection_value
 from spectrochempy_nmr import _check_nmrglue_installation
 
@@ -21,12 +23,88 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class AutoPhaseResult:
-    """Estimate, phased complex spectrum, and optional real baseline outputs."""
+    """Estimate, phased complex spectrum, and optional real baseline outputs.
+
+    Display the result directly in a notebook for correction angles, output
+    availability and solver diagnostics. Angles describe the relative correction
+    on the input grid: p0 at index zero and p1 across the full grid, in degrees.
+    Scores retain the estimator's definition (dimensionless for ACME, degrees
+    for DISPA); the result does not store the method or infer score units.
+    Display formatting leaves the estimate and output datasets unchanged.
+    """
 
     estimate: PhaseEstimate
     phased: NDDataset | None
     baseline: NDDataset | None = None
     corrected: NDDataset | None = None
+
+    def _display_fields(self):
+        estimate = self.estimate
+        summary = [
+            ("Estimation", "Converged" if estimate.success else "Did not converge"),
+            ("Phase at index zero (p0)", f"{estimate.p0:.6g} °"),
+            ("Phase across the full grid (p1)", f"{estimate.p1:.6g} °"),
+        ]
+        outputs = []
+        for label, output in (
+            ("Complex spectrum (phased)", self.phased),
+            ("Real baseline (baseline)", self.baseline),
+            ("Corrected real spectrum (corrected)", self.corrected),
+        ):
+            if output is None:
+                value = "Not produced"
+            else:
+                units = (
+                    f"{output.units:~P}"
+                    if output.units is not None
+                    else "units not specified"
+                )
+                value = f"NDDataset — shape {output.shape}, {units}"
+            outputs.append((label, value))
+        diagnostics = [
+            ("Solver message", str(estimate.message)),
+            ("Score before", f"{estimate.score_before:.6g}"),
+            ("Score after", f"{estimate.score_after:.6g}"),
+            ("Function evaluations", str(estimate.nfev)),
+        ]
+        return summary, outputs, diagnostics
+
+    def __repr__(self):
+        summary, outputs, diagnostics = self._display_fields()
+        lines = ["Automatic phase correction"]
+        lines.extend(f"  {key}: {value}" for key, value in summary + outputs)
+        lines.extend(f"  {key}: {value}" for key, value in diagnostics)
+        return "\n".join(lines)
+
+    def _repr_html_(self):
+        summary, outputs, diagnostics = self._display_fields()
+        sections = [
+            DisplaySection(
+                role,
+                title,
+                [
+                    # Escape here: supported older Core renderers treat field
+                    # values as HTML, while newer ones escape them themselves.
+                    DisplayItem(
+                        "html",
+                        '<div class="scp-output section">'
+                        f'<div class="attr-name">{escape(key)}</div><div>:</div>'
+                        f'<div class="attr-value">{escape(value)}</div></div>',
+                    )
+                    for key, value in fields
+                ],
+            )
+            for role, title, fields in (
+                ("summary", "", summary),
+                ("data", "Outputs", outputs),
+                ("data", "Diagnostics", diagnostics),
+            )
+        ]
+        return (
+            '<div class="scp-output"><details open>'
+            "<summary>Automatic phase correction</summary>"
+            f"{_render_sections(sections)}</details></div>"
+        )
 
 
 def autophase(spectrum, *, exclude=None, baseline_options=None, apply=True, **options):
