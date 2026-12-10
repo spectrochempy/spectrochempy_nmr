@@ -56,6 +56,7 @@ exclude_patterns = [
     "conf.py",
     "fetch_gallery_data.py",
     "generate_reader_inputs.py",
+    "install_development_core.py",
     "**.ipynb_checkpoints",
     # Sphinx-Gallery renders the paired RST for these downloads.
     "examples/gallery/**/*.ipynb",
@@ -131,6 +132,7 @@ codeautolink_inventory_map.update(
         },
         "spectrochempy.core.dataset.nddataset.NDDataset.plot": "spectrochempy.NDDataset.plot",
         "spectrochempy_nmr.processing.autophase.autophase": "spectrochempy_nmr.autophase",
+        "spectrochempy_nmr.profiles.lorentzian": "spectrochempy_nmr.lorentzian",
     }
 )
 

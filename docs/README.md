@@ -11,9 +11,23 @@ python -m pip install -e .
 python -m sphinx -W --keep-going -b html docs docs/_build/html
 ```
 
-This uses the same core and nmrglue-ng versions as the development
-documentation on Read the Docs. To test a change in the core alongside
-the plugin, install the relevant core checkout in the same environment.
+The published runtime pins remain in ``requirements-rtd.txt``. Latest and PR
+Read the Docs builds additionally install the immutable Core revision in
+``requirements-core-development.txt`` so the new complex-profile example is
+executed against its matching Core API. Stable, prerelease and tagged builds
+retain their published runtime requirements; those pins must include the
+required Core API before a new release is published. This does not change the
+plugin's minimum Core requirement or its released-Core CI qualification.
+
+For the same development preview locally, also run:
+
+```console
+python -m pip install --no-deps -r docs/requirements-core-development.txt
+python -m pip check
+```
+
+To test another Core checkout alongside the plugin, install that checkout
+explicitly in the isolated environment.
 
 For a tagged build, select the matching source links explicitly:
 

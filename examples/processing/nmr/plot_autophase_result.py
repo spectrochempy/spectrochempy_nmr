@@ -4,19 +4,16 @@ Inspect an automatic phase correction
 
 Display the correction angles and solver diagnostics directly, then inspect
 its effect on the spectrum. This synthetic example needs no downloaded data.
+It requires a Core build providing ``complex_lorentzian``.
 """
-
-import numpy as np
 
 import spectrochempy as scp
 
-# Construct an analytic complex Lorentzian reference with NumPy: the public
-# real line-shape helpers do not supply its dispersive channel.
 x = scp.Coord.linspace(-400, 623, 1024, units="Hz", title="Frequency")
-line = 1 / (1 + 1j * x.data / 9)
-spectrum = scp.NDDataset(
-    line * np.exp(1j * np.deg2rad(37)), coordset=[x], name="Synthetic spectrum"
+spectrum = scp.nmr.lorentzian(
+    x, center=0, fwhm=18, height=1, signal_unit="dimensionless"
 )
+spectrum = spectrum.pk(phc0=37)
 
 # %%
 # Estimate a zero-order correction from one isolated positive peak. Reference
@@ -34,6 +31,7 @@ if not result.estimate.success:
 _ = scp.plot_multiple(
     [spectrum.real, result.phased.real],
     labels=["Before", "After phase correction"],
+    legend=True,
     title="Inspect the real spectrum",
 )
 
