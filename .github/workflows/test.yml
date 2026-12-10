@@ -122,11 +122,12 @@ jobs:
         run: |
           python -m pip install -r docs/requirements-core-development.txt dist/*.whl pytest
           python -m pip check
-          python -I -c "import spectrochempy as scp; assert callable(scp.complex_lorentzian)"
+          python -I -c "import spectrochempy as scp; assert all(callable(getattr(scp, name, None)) for name in ('complex_lorentzian', 'complex_gaussian', 'complex_voigt', 'complex_pseudovoigt'))"
       - name: Test profile contracts and phase example
         run: |
-          python -I -m pytest -ra tests/test_profiles.py tests/test_autophase.py
+          python -I -m pytest -ra tests/test_profiles.py tests/test_profile_families.py tests/test_autophase.py
           python -I examples/processing/nmr/plot_autophase_result.py
+          python -I examples/processing/nmr/plot_complex_profiles.py
 
   candidate-core:
     name: Qualify NMR against Core 1.5.0rc1
@@ -155,7 +156,7 @@ jobs:
           OPENBLAS_NUM_THREADS: "1"
         run: >-
           python -I -m pytest -ra
-          tests/test_pulsar_fitting.py tests/test_nmr_plugin.py tests/test_profiles.py
+          tests/test_pulsar_fitting.py tests/test_nmr_plugin.py tests/test_profiles.py tests/test_profile_families.py
           tests/test_processing_architecture.py tests/test_interop_conversion.py
           tests/test_nmr_units.py tests/test_automatic_xfshear.py
       - name: Test release routing and RTD controls in a separate process
@@ -199,7 +200,7 @@ jobs:
           python -m pip check
       - name: Run synthetic tests against installed artifacts
         run: |
-          python -I -m pytest -ra tests/test_profiles.py tests/test_linear_prediction.py tests/test_fft_encodings.py tests/test_fft_2d_characterization.py tests/test_nmrpipe_oracle_conventions.py tests/test_nmrpipe_states_tppi_oracle.py tests/test_nmrpipe_echo_antiecho_oracle.py tests/test_native_readers.py::test_jeol_real_qf_reader_preserves_fft_support tests/test_fft_prevalidation_compatibility.py
+          python -I -m pytest -ra tests/test_profiles.py tests/test_profile_families.py tests/test_linear_prediction.py tests/test_fft_encodings.py tests/test_fft_2d_characterization.py tests/test_nmrpipe_oracle_conventions.py tests/test_nmrpipe_states_tppi_oracle.py tests/test_nmrpipe_echo_antiecho_oracle.py tests/test_native_readers.py::test_jeol_real_qf_reader_preserves_fft_support tests/test_fft_prevalidation_compatibility.py
       - name: Verify RF and deposition fallbacks without Numba
         if: matrix.spectrochempy-version == '1.2.0'
         run: |

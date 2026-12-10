@@ -1,1 +1,1 @@
-spectrochempy @ git+https://github.com/spectrochempy/spectrochempy.git@413d39edd1f5bb8495c83c0645edbf36d31124fa
+spectrochempy @ git+https://github.com/spectrochempy/spectrochempy.git@6c3d1dd694dbc1987c69b4fc04cf7c32cafbc1d9
