@@ -7,6 +7,10 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+* Show MQMAS inversion results directly in notebooks and consoles with
+  peak-relative RMS errors, the regularized objective, named dataset outputs
+  and optional MAS scaling. Preserve all numerical fields and calculations.
+
 * Add ``scp.nmr.gaussian``, ``scp.nmr.voigt`` and ``scp.nmr.pseudovoigt``
   for synthetic complex spectra, delegating both channels to the matching
   Core helpers. Reuse explicit units, copied grids/masks, synthetic phase

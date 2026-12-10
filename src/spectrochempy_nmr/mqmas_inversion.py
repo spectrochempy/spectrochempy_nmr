@@ -14,6 +14,7 @@ from spectrochempy.core.dataset.coord import Coord
 from spectrochempy.core.dataset.nddataset import NDDataset
 
 
+from ._result_display import _dataset_summary, _result_html, _result_text
 from ._mqmas_response import mas_response as mas_response
 from ._mqmas_response import mqmas_response as mqmas_response
 from ._mqmas_response import z_filtered_3qmas_response as z_filtered_3qmas_response
@@ -155,6 +156,12 @@ class FitResult:
     Both maps use the primary spectrum's peak as their intensity reference.
     The MAS gain and baseline act on a peak-normalized MAS spectrum.
     Spectral predictions and residuals are in the original input units.
+
+    Display the result directly for peak-relative RMS errors, the objective
+    and named outputs. RMS uses unmasked samples and the maximum absolute
+    unmasked intensity of each observation. The objective includes
+    regularization; it is not an uncertainty or a convergence flag.
+    Formatting preserves all numerical fields and datasets.
     """
 
     population: NDDataset
@@ -168,6 +175,62 @@ class FitResult:
     mas_rms: float | None = None
     mas_gain: float | None = None
     mas_baseline: float | None = None
+
+    def _display_fields(self):
+        def number(value, *, percent=False):
+            if value is None:
+                return "Not reported"
+            if not np.isfinite(value):
+                return "Unavailable (non-finite)"
+            return f"{100 * value:.6g} %" if percent else f"{value:.6g}"
+
+        has_mas = any(
+            value is not None
+            for value in (
+                self.mas_reconstructed,
+                self.mas_residual,
+                self.mas_rms,
+                self.mas_gain,
+                self.mas_baseline,
+            )
+        )
+        summary = [("MQMAS RMS / peak", number(self.rms, percent=True))]
+        if has_mas:
+            summary.append(("MAS RMS / peak", number(self.mas_rms, percent=True)))
+        summary.append(("Objective (with regularization)", number(self.objective)))
+        outputs = [
+            (label, _dataset_summary(output))
+            for label, output in (
+                ("Population map (population)", self.population),
+                ("Amplitude map (amplitude)", self.amplitude),
+                ("MQMAS prediction (reconstructed)", self.reconstructed),
+                ("MQMAS residual (residual)", self.residual),
+            )
+        ]
+        diagnostics = [
+            ("RMS reference", "Maximum absolute unmasked intensity of each observation")
+        ]
+        if has_mas:
+            outputs.extend(
+                (label, _dataset_summary(output))
+                for label, output in (
+                    ("MAS prediction (mas_reconstructed)", self.mas_reconstructed),
+                    ("MAS residual (mas_residual)", self.mas_residual),
+                )
+            )
+            diagnostics.extend(
+                [
+                    ("MAS gain (normalized model)", number(self.mas_gain)),
+                    ("MAS baseline / peak", number(self.mas_baseline, percent=True)),
+                ]
+            )
+        return summary, outputs, diagnostics
+
+    def __repr__(self):
+        return _result_text("MQMAS inversion", *self._display_fields())
+
+    def _repr_html_(self):
+        return _result_html("MQMAS inversion", *self._display_fields())
 
 
 @dataclass(frozen=True, eq=False)

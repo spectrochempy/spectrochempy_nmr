@@ -64,6 +64,16 @@ for seed, spectrum in zip((310, 311), (mqmas, mas), strict=True):
 
 solo = inv.fit(mqmas, q_kernel, regularization=0.001)
 joint = inv.fit(mqmas, q_kernel, mas=mas, mas_kernel=m_kernel, regularization=0.001)
+
+# %%
+# Inspect each result directly. Outputs contains the maps, predictions and
+# residuals; Diagnostics explains the peak-relative errors and MAS scaling.
+solo
+
+# %%
+joint
+
+# %%
 maps = [
     truth,
     solo.population / solo.population.sum(),
@@ -87,8 +97,7 @@ _ = scp.multiplot(
     figsize=(12, 3.5),
     equal_aspect=False,
 )
-print(f"MQMAS RMS: {solo.rms:.2%} alone; {joint.rms:.2%} jointly")
-print(f"MAS RMS: {joint.mas_rms:.2%}")
+
 
 _ = scp.plot_multiple(
     [mas, joint.mas_reconstructed, joint.mas_residual],
