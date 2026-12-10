@@ -10,6 +10,7 @@ Unreleased
 * Show Czjzek fit results and individual stages directly in notebooks and
   consoles, with optimizer status, indexed parameters, objective, elapsed time
   and exact RF propagation counts. Preserve numerical results and both stages.
+  (`#223 <https://github.com/spectrochempy/spectrochempy_nmr/pull/223>`_)
 
 * Show MQMAS inversion results directly in notebooks and consoles with
   peak-relative RMS errors, the regularized objective, named dataset outputs
