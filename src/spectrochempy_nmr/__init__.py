@@ -753,10 +753,10 @@ def __getattr__(name: str):
         from .interop import from_interop  # noqa: PLC0415
 
         return from_interop
-    if name == "lorentzian":
-        from .profiles import lorentzian
+    if name in {"lorentzian", "gaussian", "voigt", "pseudovoigt"}:
+        from . import profiles
 
-        return lorentzian
+        return getattr(profiles, name)
     if name in {"apk", "autophase"}:
         from .processing.autophase import autophase
 
@@ -811,6 +811,9 @@ def __dir__() -> list[str]:
         "apk",
         "autophase",
         "lorentzian",
+        "gaussian",
+        "voigt",
+        "pseudovoigt",
         "process_jeol_cosy_magnitude",
         "from_interop",
         "reference_agilent_1d",

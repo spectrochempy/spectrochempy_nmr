@@ -53,11 +53,214 @@ def lorentzian(
     supported for existing plugin features. No FFT, baseline correction,
     acquisition parameters or quantitative calibration are applied.
     """
-    helper = getattr(scp, "complex_lorentzian", None)
+    return _profile(
+        "lorentzian",
+        x,
+        center=center,
+        height=height,
+        area=area,
+        signal_unit=signal_unit,
+        dispersion_sign=dispersion_sign,
+        fwhm=fwhm,
+        gamma=gamma,
+    )
+
+
+def gaussian(
+    x,
+    *,
+    center,
+    fwhm=None,
+    sigma=None,
+    height=None,
+    area=None,
+    signal_unit=None,
+    dispersion_sign=-1,
+):
+    """Construct an independent complex Gaussian frequency-domain spectrum.
+
+    Parameters
+    ----------
+    x : Coord or NDDataset
+        Unit-bearing 1D frequency or chemical-shift grid (Hz-compatible or ppm).
+        A dataset must have a single coordinate; its values are not used.
+        Coordinates and masks are copied in their original order.
+    center : float or Quantity
+        Explicit continuous center. Bare values use the coordinate unit.
+    fwhm, sigma : float or Quantity, optional
+        Exactly one positive absorption FWHM or Gaussian standard deviation.
+    height, area : float or Quantity, optional
+        Exactly one signed intensity: absorption at center or its continuous
+        real-line integral before phase rotation. No sample-step normalization.
+    signal_unit : str or Unit, optional
+        Required for bare intensity, including dimensionless. Otherwise use
+        height units or area units divided by coordinate units.
+    dispersion_sign : {-1, +1}, optional, default=-1
+        Dispersion sign above the center, independent of coordinate order.
+        No Fourier convention, acquisition metadata or ppm/Hz conversion is
+        inferred.
+
+    Returns
+    -------
+    NDDataset
+        Synthetic complex frequency-domain spectrum with structured history
+        and a zero phase reference. Use ``pk`` separately for phase rotation.
+        The source is unchanged.
+
+    Notes
+    -----
+    Requires a Core build providing ``complex_gaussian``. Existing features
+    retain their older Core compatibility. Both channels are delegated to
+    Core. Area describes only the real absorption, not the absolute integral
+    of the complex response. No baseline correction or calibration is applied.
+    """
+    return _profile(
+        "gaussian",
+        x,
+        center=center,
+        height=height,
+        area=area,
+        signal_unit=signal_unit,
+        dispersion_sign=dispersion_sign,
+        fwhm=fwhm,
+        sigma=sigma,
+    )
+
+
+def voigt(
+    x,
+    *,
+    center,
+    sigma,
+    gamma,
+    height=None,
+    area=None,
+    signal_unit=None,
+    dispersion_sign=-1,
+):
+    """Construct an independent complex Voigt frequency-domain spectrum.
+
+    Parameters
+    ----------
+    x : Coord or NDDataset
+        Unit-bearing 1D frequency or chemical-shift grid (Hz-compatible or ppm).
+        A dataset must have a single coordinate; its values are not used.
+        Coordinates and masks are copied in their original order.
+    center : float or Quantity
+        Explicit continuous center. Bare values use the coordinate unit.
+    sigma, gamma : float or Quantity
+        Nonnegative Gaussian standard deviation and Lorentzian HWHM, not
+        both zero. No total Voigt FWHM is inferred.
+    height, area : float or Quantity, optional
+        Exactly one signed intensity: absorption at center or its continuous
+        real-line integral before phase rotation. No sample-step normalization.
+    signal_unit : str or Unit, optional
+        Required for bare intensity, including dimensionless. Otherwise use
+        height units or area units divided by coordinate units.
+    dispersion_sign : {-1, +1}, optional, default=-1
+        Dispersion sign above the center, independent of coordinate order.
+        No Fourier convention, acquisition metadata or ppm/Hz conversion is
+        inferred.
+
+    Returns
+    -------
+    NDDataset
+        Synthetic complex frequency-domain spectrum with structured history
+        and a zero phase reference. Use ``pk`` separately for phase rotation.
+        The source is unchanged.
+
+    Notes
+    -----
+    Requires a Core build providing ``complex_voigt``. Existing features
+    retain their older Core compatibility. Both channels are delegated to
+    Core. Area describes only the real absorption, not the absolute integral
+    of the complex response. No baseline correction or calibration is applied.
+    """
+    return _profile(
+        "voigt",
+        x,
+        center=center,
+        height=height,
+        area=area,
+        signal_unit=signal_unit,
+        dispersion_sign=dispersion_sign,
+        sigma=sigma,
+        gamma=gamma,
+    )
+
+
+def pseudovoigt(
+    x,
+    *,
+    center,
+    fwhm,
+    gaussian_fraction,
+    height=None,
+    area=None,
+    signal_unit=None,
+    dispersion_sign=-1,
+):
+    """Construct an independent complex pseudo-Voigt frequency-domain spectrum.
+
+    Parameters
+    ----------
+    x : Coord or NDDataset
+        Unit-bearing 1D frequency or chemical-shift grid (Hz-compatible or ppm).
+        A dataset must have a single coordinate; its values are not used.
+        Coordinates and masks are copied in their original order.
+    center : float or Quantity
+        Explicit continuous center. Bare values use the coordinate unit.
+    fwhm : float or Quantity
+        Positive common absorption FWHM.
+    gaussian_fraction : float or dimensionless Quantity
+        Gaussian area fraction in [0, 1], including when using height.
+        This is a linear mixture, not a Voigt convolution.
+    height, area : float or Quantity, optional
+        Exactly one signed intensity: absorption at center or its continuous
+        real-line integral before phase rotation. No sample-step normalization.
+    signal_unit : str or Unit, optional
+        Required for bare intensity, including dimensionless. Otherwise use
+        height units or area units divided by coordinate units.
+    dispersion_sign : {-1, +1}, optional, default=-1
+        Dispersion sign above the center, independent of coordinate order.
+        No Fourier convention, acquisition metadata or ppm/Hz conversion is
+        inferred.
+
+    Returns
+    -------
+    NDDataset
+        Synthetic complex frequency-domain spectrum with structured history
+        and a zero phase reference. Use ``pk`` separately for phase rotation.
+        The source is unchanged.
+
+    Notes
+    -----
+    Requires a Core build providing ``complex_pseudovoigt``. Existing features
+    retain their older Core compatibility. Both channels are delegated to
+    Core. Area describes only the real absorption, not the absolute integral
+    of the complex response. No baseline correction or calibration is applied.
+    """
+    return _profile(
+        "pseudovoigt",
+        x,
+        center=center,
+        height=height,
+        area=area,
+        signal_unit=signal_unit,
+        dispersion_sign=dispersion_sign,
+        fwhm=fwhm,
+        gaussian_fraction=gaussian_fraction,
+    )
+
+
+def _profile(
+    family, x, *, center, height, area, signal_unit, dispersion_sign, **widths
+):
+    helper = getattr(scp, "complex_" + family, None)
     if helper is None:
         raise ImportError(
-            "nmr.lorentzian requires a SpectroChemPy Core build providing "
-            "complex_lorentzian; install the matching development Core."
+            f"nmr.{family} requires a SpectroChemPy Core build providing "
+            f"complex_{family}; install the matching development Core."
         )
     from spectrochempy.core.dataset.nddataset import _history_selection_value
 
@@ -88,8 +291,7 @@ def lorentzian(
         center=center,
         height=height,
         area=area,
-        fwhm=fwhm,
-        gamma=gamma,
+        **widths,
         axis_unit=coord.units,
         signal_unit=signal_unit,
         dispersion_sign=dispersion_sign,
@@ -104,20 +306,19 @@ def lorentzian(
     result.meta.exptc = [0]
     result.meta.physical_pivots = [False]
     result._append_history_entry(
-        operation="nmr.lorentzian",
+        operation=f"nmr.{family}",
         parameters={
             key: _history_selection_value(value)
             for key, value in {
                 "center": center,
                 "height": height,
                 "area": area,
-                "fwhm": fwhm,
-                "gamma": gamma,
+                **widths,
                 "axis_unit": str(coord.units),
                 "signal_unit": str(result.units),
                 "dispersion_sign": dispersion_sign,
             }.items()
         },
-        message="Constructed a synthetic complex Lorentzian frequency profile",
+        message=f"Constructed a synthetic complex {family.capitalize()} frequency profile",
     )
     return result

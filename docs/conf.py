@@ -133,6 +133,9 @@ codeautolink_inventory_map.update(
         "spectrochempy.core.dataset.nddataset.NDDataset.plot": "spectrochempy.NDDataset.plot",
         "spectrochempy_nmr.processing.autophase.autophase": "spectrochempy_nmr.autophase",
         "spectrochempy_nmr.profiles.lorentzian": "spectrochempy_nmr.lorentzian",
+        "spectrochempy_nmr.profiles.gaussian": "spectrochempy_nmr.gaussian",
+        "spectrochempy_nmr.profiles.voigt": "spectrochempy_nmr.voigt",
+        "spectrochempy_nmr.profiles.pseudovoigt": "spectrochempy_nmr.pseudovoigt",
     }
 )
 

@@ -7,6 +7,13 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+* Add ``scp.nmr.gaussian``, ``scp.nmr.voigt`` and ``scp.nmr.pseudovoigt``
+  for synthetic complex spectra, delegating both channels to the matching
+  Core helpers. Reuse explicit units, copied grids/masks, synthetic phase
+  reference and provenance. Existing Lorentzian and older-Core features remain
+  compatible; each new helper requires its corresponding Core capability.
+  (`#221 <https://github.com/spectrochempy/spectrochempy_nmr/pull/221>`_)
+
 * Add ``scp.nmr.lorentzian`` for synthetic complex spectra, using the Core
   ``complex_lorentzian`` helper with explicit intensity units, copied grids and
   masks, frequency-domain metadata and provenance. Phase rotation uses ``pk``.
