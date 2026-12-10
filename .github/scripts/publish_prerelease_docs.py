@@ -86,9 +86,10 @@ def branch_plan(route, remote="origin"):
     git._git("fetch", "--tags", remote)
     sha = git._git("rev-parse", f"refs/tags/{route['tag']}^{{commit}}")
     metadata = tomllib.loads(git._git("show", f"{sha}:pyproject.toml"))
+    plugin_version = git._version_at(sha)
     if (
-        metadata["project"]["version"] != route["version"]
-        or git._version_at(sha) != route["version"]
+        metadata["project"].get("version", plugin_version) != route["version"]
+        or plugin_version != route["version"]
     ):
         raise ValueError("Tag, project and plugin versions disagree")
     stable = git._stable_sha(remote, "stable")

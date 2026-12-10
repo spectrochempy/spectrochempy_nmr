@@ -41,6 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
@@ -48,7 +50,8 @@ jobs:
         uses: spectrochempy/spectrochempy/.github/actions/verified-pip@cdb087a24f06b8c83ea91ea036192304db9329e3
       - name: Build sdist and wheel from sdist
         run: |
-          python -m pip install build twine
+          python -m pip install build twine "setuptools-scm>=8" pytest PyYAML
+          python -m pytest -q tests/test_versioning.py
           python -m build
           python -m twine check dist/*
       - name: Verify packaged notices and runtime parity

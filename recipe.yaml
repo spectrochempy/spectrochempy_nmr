@@ -12,13 +12,17 @@ source:
 build:
   number: 0
   noarch: python
-  script: python -m pip install . --no-deps --ignore-installed -vv
+  script:
+    env:
+      SETUPTOOLS_SCM_PRETEND_VERSION_FOR_SPECTROCHEMPY_NMR: "${{ version }}"
+    content: python -m pip install . --no-deps --ignore-installed -vv
 
 requirements:
   host:
     - python >=3.11
     - pip
     - setuptools >=77
+    - setuptools-scm >=8
   run:
     - python >=3.11
     - spectrochempy >=1.1.0,<2

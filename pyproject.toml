@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=77", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "spectrochempy-nmr"
-version = "0.8.0rc1"
+dynamic = ["version"]
 description = "NMR readers and tools plugin for SpectroChemPy"
 requires-python = ">=3.11"
 readme = "README.md"
@@ -27,6 +27,13 @@ rf = ["numba"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools_scm]
+git_describe_command = [
+    "git", "describe", "--long", "--dirty", "--tags", "--always", "--first-parent",
+    "--match", "spectrochempy-nmr-v[0-9]*",
+]
+local_scheme = "dirty-tag"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

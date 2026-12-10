@@ -7,6 +7,11 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+* Derive package and plugin versions automatically from the NMR Git tags,
+  including development commit counts and a marker for local modifications.
+  Keep the same installed version in wheels, source distributions and plugin
+  metadata, and adapt CI, release publication and Read the Docs builds.
+
 * Add readable notebook and console summaries for diffusion fits and DOSY maps,
   with units, named outputs, grid settings, diagnostics and provenance. The
   existing result fields, precision and processing algorithms are unchanged.

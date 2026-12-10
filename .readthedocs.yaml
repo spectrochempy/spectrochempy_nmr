@@ -9,6 +9,16 @@ build:
   tools:
     python: "3.13"
   jobs:
+    post_checkout:
+      # SCM versions need the release tags and their complete commit history.
+      - |
+        if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+          git fetch --unshallow origin
+        fi
+      - git fetch --tags origin
+    pre_install:
+      # RTD may inject Sphinx configuration; this must not make a release dirty.
+      - git update-index --assume-unchanged docs/conf.py
     pre_build:
       - python docs/fetch_gallery_data.py
     build:

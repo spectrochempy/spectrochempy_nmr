@@ -10,6 +10,7 @@ from pathlib import Path
 PREFIX = "spectrochempy-nmr-v"
 NUMBER = r"(?:0|[1-9][0-9]*)"
 VERSION = re.compile(rf"{NUMBER}\.{NUMBER}\.{NUMBER}(?:rc[1-9][0-9]*)?")
+DEVELOPMENT_VERSION = re.compile(rf"{VERSION.pattern}\.dev{NUMBER}")
 
 
 def describe(version):
@@ -34,6 +35,13 @@ def version_key(version):
     describe(version)
     base, _, rc = version.partition("rc")
     return (*map(int, base.split(".")), not bool(rc), int(rc or 0))
+
+
+def describe_build(version):
+    """Qualify development artifacts without assigning a production route."""
+    if isinstance(version, str) and DEVELOPMENT_VERSION.fullmatch(version):
+        return {"version": version, "core": "1.5.0rc1"}
+    return describe(version)
 
 
 def published(event, live=None):
@@ -65,6 +73,7 @@ def main():
     parser.add_argument("version", nargs="?")
     parser.add_argument("--event", type=Path)
     parser.add_argument("--live", type=Path)
+    parser.add_argument("--build", action="store_true")
     args = parser.parse_args()
     route = (
         published(
@@ -72,6 +81,8 @@ def main():
             json.loads(args.live.read_text()) if args.live else None,
         )
         if args.event
+        else describe_build(args.version)
+        if args.build
         else describe(args.version)
     )
     for key, value in route.items():

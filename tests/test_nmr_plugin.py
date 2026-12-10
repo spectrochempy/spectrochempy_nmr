@@ -42,7 +42,9 @@ def test_plugin_metadata():
     """Plugin has required metadata fields."""
     plugin = NMRPlugin()
     assert plugin.name == "nmr"
-    assert plugin.version == version("spectrochempy-nmr")
+    assert (
+        plugin.version == spectrochempy_nmr.__version__ == version("spectrochempy-nmr")
+    )
     assert plugin.description
     assert PluginCapability.READER in plugin.capabilities
 

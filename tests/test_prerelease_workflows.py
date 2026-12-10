@@ -1,8 +1,11 @@
 """Publication contracts exercised without credentials or service mutations."""
+
 import hashlib
 import importlib
 import io
 import json
+import os
+import shlex
 import subprocess
 import sys
 import tarfile
@@ -85,11 +88,9 @@ def test_live_release_identity_cannot_change():
 def test_candidate_metadata_and_ci_are_consistent():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())
     recipe = yaml.safe_load((ROOT / "recipe.yaml").read_text())
-    assert project["project"]["version"] == recipe["context"]["version"] == "0.8.0rc1"
-    assert (
-        docs.git._source_plugin_version((ROOT / docs.git.PLUGIN_SOURCE).read_text())
-        == "0.8.0rc1"
-    )
+    assert "version" in project["project"]["dynamic"]
+    assert "version" not in project["project"]
+    assert recipe["context"]["version"] == "0.8.0rc1"
     assert "spectrochempy>=1.1.0,<2" in project["project"]["dependencies"]
     ci = yaml.safe_load((ROOT / ".github/workflows/test.yml").read_text())
     commands = "\n".join(
@@ -309,7 +310,9 @@ def test_prerelease_docs_context_uses_exact_candidate_and_banner(monkeypatch):
     monkeypatch.setenv("READTHEDOCS_GIT_IDENTIFIER", "prerelease")
     monkeypatch.setenv("READTHEDOCS_GIT_COMMIT_HASH", "a" * 40)
     code = (
-        "import json,runpy,sys; c=runpy.run_path(sys.argv[1]); "
+        "import json,runpy,sys,spectrochempy_nmr; "
+        "spectrochempy_nmr.NMRPlugin.version='0.8.0rc1'; "
+        "c=runpy.run_path(sys.argv[1]); "
         "print(json.dumps({k:c[k] for k in "
         "['release','github_ref','core_docs_url','html_theme_options','html_context']}))"
     )
@@ -350,3 +353,72 @@ def test_candidate_cannot_revive_after_final_docs(candidate_repo):
     assert docs.publish(event(), event()["release"], client=client, apply=True) is None
     assert client.calls == []
     assert not _git(candidate_repo, "ls-remote", "origin", "refs/heads/prerelease")
+
+
+@pytest.mark.parametrize(
+    "version", ["0.8.0rc2.dev5", "0.8.1.dev0", "0.8.0rc1", "0.8.0"]
+)
+def test_manual_build_policy_preserves_artifact_version(version):
+    assert policy.describe_build(version)["version"] == version
+    if ".dev" in version:
+        assert policy.describe_build(version) == {
+            "version": version,
+            "core": "1.5.0rc1",
+        }
+        with pytest.raises(ValueError):
+            policy.published(event(version))
+
+
+@pytest.mark.parametrize("event_name", ["workflow_dispatch", "release"])
+def test_workflow_policy_distinguishes_development_builds(tmp_path, event_name):
+    workflow = yaml.safe_load((ROOT / ".github/workflows/publish.yml").read_text())
+    command = next(
+        step["run"]
+        for step in workflow["jobs"]["build"]["steps"]
+        if step.get("id") == "policy"
+    )
+    python = tmp_path / "python"
+    python.write_text(
+        '#!/bin/sh\nif [ "$1" = "-m" ] && [ "$2" = "setuptools_scm" ]; then\n'
+        '  echo "0.8.0rc2.dev5"\nelse\n'
+        f'  exec {shlex.quote(sys.executable)} "$@"\nfi\n'
+    )
+    python.chmod(0o755)
+    output = tmp_path / "outputs"
+    env = os.environ | {
+        "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"],
+        "GITHUB_EVENT_NAME": event_name,
+        "GITHUB_OUTPUT": str(output),
+    }
+    result = subprocess.run(
+        ["bash", "-euo", "pipefail", "-c", command],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if event_name == "workflow_dispatch":
+        assert result.returncode == 0, result.stderr
+        assert "version=0.8.0rc2.dev5" in output.read_text()
+        assert "core=1.5.0rc1" in output.read_text()
+    else:
+        assert result.returncode != 0
+
+
+def test_prerelease_can_follow_scm_versioned_stable(candidate_repo, monkeypatch):
+    repo = candidate_repo
+    for path in ("pyproject.toml", "src/spectrochempy_nmr/__init__.py"):
+        (repo / path).write_text((ROOT / path).read_text())
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-m", "SCM final release")
+    _git(repo, "tag", "spectrochempy-nmr-v0.8.0")
+    stable = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "push", "origin", "master", "--tags")
+    monkeypatch.setattr(docs.git, "_latest_published_version", lambda: "0.8.0")
+    assert docs.git.update_stable("spectrochempy-nmr-v0.8.0") == stable
+    _git(repo, "commit", "--allow-empty", "-m", "SCM candidate release")
+    _git(repo, "tag", "spectrochempy-nmr-v0.9.0rc1")
+    _git(repo, "push", "origin", "master", "--tags")
+    plan = docs.branch_plan(policy.describe("0.9.0rc1"))
+    assert plan["commit"] == _git(repo, "rev-parse", "HEAD")
