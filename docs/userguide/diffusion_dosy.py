@@ -42,6 +42,9 @@ _ = spectra[:, 74.0:69.0].plot(method="lines", colorbar=True)
 
 # %%
 result = diffusion.dosy(region=(74.0, 69.0), D=(1e-12, 5e-11))
+result
+
+# %%
 _ = result.plot()
 
 # %% [raw] raw_mimetype="text/restructuredtext"

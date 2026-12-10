@@ -7,6 +7,10 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+* Add readable notebook and console summaries for diffusion fits and DOSY maps,
+  with units, named outputs, grid settings, diagnostics and provenance. The
+  existing result fields, precision and processing algorithms are unchanged.
+
 * Show automatic phase correction results directly in notebooks with correction
   angles, available outputs and solver diagnostics, plus a compact console view.
   Existing estimates, dataset outputs and processing algorithms are unchanged.
