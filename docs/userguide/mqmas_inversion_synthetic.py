@@ -274,6 +274,16 @@ _ = scp.multiplot(
 # Fit the same population grid, first with MQMAS alone, then with both experiments.
 solo = inv.fit(mqmas, q_kernel, regularization=0.001)
 joint = inv.fit(mqmas, q_kernel, mas=mas, mas_kernel=m_kernel, regularization=0.001)
+
+# %%
+# Inspect each result directly. Outputs contains the maps, predictions and
+# residuals; Diagnostics explains the peak-relative errors and MAS scaling.
+solo
+
+# %%
+joint
+
+# %%
 # Normalize for display only; this does not impose a sum-to-one fit constraint.
 maps = [
     truth,
@@ -298,8 +308,7 @@ _ = scp.multiplot(
     figsize=(12, 3.5),
     equal_aspect=False,
 )
-print(f"MQMAS RMS: {solo.rms:.2%} alone; {joint.rms:.2%} jointly")
-print(f"MAS RMS: {joint.mas_rms:.2%}")
+
 
 # %% [markdown]
 # The solver's population scale uses the MQMAS peak as its reference.
