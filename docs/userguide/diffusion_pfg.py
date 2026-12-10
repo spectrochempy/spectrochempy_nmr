@@ -50,8 +50,10 @@ _ = spectra[:, 74.0:71.0].plot(method="lines", colorbar=True)
 
 # %%
 result = diffusion.fit(region=(72.649, 72.916))
+result
+
+# %%
 _ = result.plot()
-result.D
 
 # %% [raw] raw_mimetype="text/restructuredtext"
 # You should obtain D close to **7.6 × 10⁻¹² m²/s**. A smaller D describes

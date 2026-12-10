@@ -21,6 +21,12 @@ with units convertible to s/m²; plain numbers without units are refused::
     diffusion = scp.nmr.Diffusion(spectra, b=weights)
     result = diffusion.fit(region=(low_ppm, high_ppm))
 
+Display ``result`` directly in a notebook to see its summary, then expand
+Outputs, Diagnostics and Provenance. Full-precision quantities, datasets and
+dictionaries retain their existing Python attributes. DOSY summaries report
+the largest signal fraction in the first and last D bins across spectral
+columns; this is a grid-edge diagnostic, not a component count or uncertainty.
+
 ``process()`` is unnecessary for prepared spectra. The caller is responsible
 for their common phase, relative intensity scaling and calibrated b axis.
 

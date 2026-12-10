@@ -8,6 +8,11 @@ import numpy as np
 
 import spectrochempy as scp
 from spectrochempy.core.units import DimensionalityError
+from spectrochempy_nmr._result_display import (
+    _dataset_summary,
+    _result_html,
+    _result_text,
+)
 
 
 def _b_coord(values, count):
@@ -96,6 +101,48 @@ def _decay(x, amplitude, rate):
     return amplitude * np.exp(-x * rate)
 
 
+def _quantity_text(value):
+    if value is None:
+        return "Not reported"
+    magnitude = getattr(value, "magnitude", value)
+    if not np.isfinite(magnitude):
+        return "Unavailable (non-finite)"
+    if hasattr(value, "units"):
+        return f"{value:.6g~P}"
+    return f"{value:.6g} (units not specified)"
+
+
+def _range_text(values, units):
+    if not np.isfinite(values).all():
+        return "Unavailable (non-finite)"
+    unit = f"{units:~P}" if units is not None else "units not specified"
+    return f"{min(values):.6g}–{max(values):.6g} {unit}"
+
+
+def _status_text(value, yes, no):
+    return "Not reported" if value is None else yes if value else no
+
+
+def _diffusion_provenance(provenance):
+    fields = [
+        (label, str(provenance[key]))
+        for key, label in (
+            ("spectra_source", "Spectra source"),
+            ("b_source", "Diffusion weights source"),
+            ("model", "Model"),
+            ("integration", "Area integration"),
+            ("method", "Inversion method"),
+            ("map_convention", "Map convention"),
+        )
+        if key in provenance
+    ]
+    if "region_ppm" in provenance:
+        fields.insert(
+            0, ("Requested region", _range_text(provenance["region_ppm"], scp.ur.ppm))
+        )
+    return fields
+
+
 @dataclass(frozen=True)
 class DiffusionFit:
     """A single-band monoexponential fit, I(b) = I0 exp(-b D).
@@ -116,6 +163,9 @@ class DiffusionFit:
     diagnostics : dict
         Optimizer diagnostics, including success and a boundary flag. No
         uncertainty on D or independent gradient calibration is inferred.
+
+    Display the result directly in a notebook for a compact summary. Formatting
+    leaves all quantities, datasets, diagnostics and provenance unchanged.
     """
 
     D: object
@@ -126,6 +176,45 @@ class DiffusionFit:
     rmse: object
     provenance: dict
     diagnostics: dict
+
+    def _display_fields(self):
+        diagnostics = self.diagnostics
+        summary = [
+            (
+                "Fit",
+                _status_text(
+                    diagnostics.get("success"), "Converged", "Did not converge"
+                ),
+            ),
+            ("Apparent diffusion coefficient (D)", _quantity_text(self.D)),
+            ("Area at zero weighting (I0)", _quantity_text(self.I0)),
+            ("Root mean square residual", _quantity_text(self.rmse)),
+        ]
+        if diagnostics.get("at_lower_bound"):
+            summary.append(("D near zero limit", "Yes"))
+        outputs = [
+            (label, _dataset_summary(output))
+            for label, output in (
+                ("Measured areas (areas)", self.areas),
+                ("Fitted areas (fitted)", self.fitted),
+                ("Area residual (residual)", self.residual),
+            )
+        ]
+        details = [
+            ("Solver message", str(diagnostics.get("message", "Not reported"))),
+            ("Function evaluations", str(diagnostics.get("nfev", "Not reported"))),
+            (
+                "D near zero limit",
+                _status_text(diagnostics.get("at_lower_bound"), "Yes", "No"),
+            ),
+        ]
+        return summary, outputs, details, _diffusion_provenance(self.provenance)
+
+    def __repr__(self):
+        return _result_text("Diffusion fit", *self._display_fields())
+
+    def _repr_html_(self):
+        return _result_html("Diffusion fit", *self._display_fields())
 
     def plot(self, **kwargs):
         """Display measured/fitted areas and the residual in two panels."""
@@ -162,6 +251,8 @@ class DOSYResult:
     density. ``measured``, ``fitted`` and ``residual`` retain the measured
     b/ppm axes. ``diagnostics`` includes signal at the grid boundaries.
     No diffusion resolution, component count or uncertainty is inferred.
+    The notebook summary shows the grid, residual error and largest fraction
+    in the two edge bins; full diagnostic arrays remain in ``diagnostics``.
     """
 
     map: object
@@ -170,6 +261,59 @@ class DOSYResult:
     residual: object
     provenance: dict
     diagnostics: dict
+
+    def _display_fields(self):
+        diagnostics = self.diagnostics
+        rmse = diagnostics.get("rmse")
+        if rmse is not None and self.residual.units is not None:
+            rmse = scp.ur.Quantity(rmse, self.residual.units)
+        summary = [
+            (
+                "Inversion",
+                _status_text(diagnostics.get("success"), "Completed", "Not completed"),
+            ),
+            ("Diffusion grid", _range_text(self.map.y.data[[0, -1]], self.map.y.units)),
+            ("Log-D bins", str(self.map.shape[0])),
+            ("Spectral range", _range_text(self.map.x.data[[0, -1]], self.map.x.units)),
+            ("Root mean square residual", _quantity_text(rmse)),
+        ]
+        boundary = diagnostics.get("boundary_fraction")
+        fraction = "Not reported"
+        if boundary is not None:
+            boundary = np.asarray(boundary)
+            if boundary.size:
+                fraction = (
+                    f"{100 * float(boundary.max()):.3g} %"
+                    if np.isfinite(boundary).all()
+                    else "Unavailable (non-finite)"
+                )
+        summary.append(("Largest edge-bin signal fraction", fraction))
+        outputs = [
+            (label, _dataset_summary(output))
+            for label, output in (
+                ("Signal per log-D bin (map)", self.map),
+                ("Measured series (measured)", self.measured),
+                ("Reconstructed series (fitted)", self.fitted),
+                ("Series residual (residual)", self.residual),
+            )
+        ]
+        details = [
+            (
+                "Regularization",
+                str(self.provenance.get("regularization", "Not reported")),
+            ),
+            (
+                "Edge-bin fraction",
+                "First and last D bins, largest fraction across spectral columns",
+            ),
+        ]
+        return summary, outputs, details, _diffusion_provenance(self.provenance)
+
+    def __repr__(self):
+        return _result_text("DOSY map", *self._display_fields())
+
+    def _repr_html_(self):
+        return _result_html("DOSY map", *self._display_fields())
 
     def plot(self, **kwargs):
         """Plot chemical shift horizontally and diffusion vertically."""

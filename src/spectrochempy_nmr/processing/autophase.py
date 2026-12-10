@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from html import escape
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -12,9 +11,13 @@ from spectrochempy import Baseline
 from spectrochempy import CoordSet
 from spectrochempy import NDDataset
 from spectrochempy import ur
-from spectrochempy.utils.print import DisplayItem, DisplaySection, _render_sections
 from spectrochempy.core.dataset.nddataset import _history_selection_value
 from spectrochempy_nmr import _check_nmrglue_installation
+from spectrochempy_nmr._result_display import (
+    _dataset_summary,
+    _result_html,
+    _result_text,
+)
 
 
 if TYPE_CHECKING:
@@ -51,16 +54,7 @@ class AutoPhaseResult:
             ("Real baseline (baseline)", self.baseline),
             ("Corrected real spectrum (corrected)", self.corrected),
         ):
-            if output is None:
-                value = "Not produced"
-            else:
-                units = (
-                    f"{output.units:~P}"
-                    if output.units is not None
-                    else "units not specified"
-                )
-                value = f"NDDataset — shape {output.shape}, {units}"
-            outputs.append((label, value))
+            outputs.append((label, _dataset_summary(output)))
         diagnostics = [
             ("Solver message", str(estimate.message)),
             ("Score before", f"{estimate.score_before:.6g}"),
@@ -70,43 +64,10 @@ class AutoPhaseResult:
         return summary, outputs, diagnostics
 
     def __repr__(self):
-        summary, outputs, diagnostics = self._display_fields()
-        lines = ["Automatic phase correction"]
-        lines.extend(f"  {key}: {value}" for key, value in summary + outputs)
-        lines.extend(f"  {key}: {value}" for key, value in diagnostics)
-        return "\n".join(lines)
+        return _result_text("Automatic phase correction", *self._display_fields())
 
     def _repr_html_(self):
-        summary, outputs, diagnostics = self._display_fields()
-        sections = [
-            DisplaySection(
-                role,
-                title,
-                [
-                    # Escape here: supported older Core renderers treat field
-                    # values as HTML, while newer ones escape them themselves.
-                    DisplayItem(
-                        "html",
-                        '<div class="scp-output section" style="display:grid;'
-                        "grid-template-columns:minmax(0,1fr) auto minmax(0,1.4fr);"
-                        'gap:0.5em;overflow-wrap:anywhere">'
-                        f'<div class="attr-name">{escape(key)}</div><div>:</div>'
-                        f'<div class="attr-value">{escape(value)}</div></div>',
-                    )
-                    for key, value in fields
-                ],
-            )
-            for role, title, fields in (
-                ("summary", "", summary),
-                ("data", "Outputs", outputs),
-                ("data", "Diagnostics", diagnostics),
-            )
-        ]
-        return (
-            '<div class="scp-output"><details open>'
-            "<summary>Automatic phase correction</summary>"
-            f"{_render_sections(sections)}</details></div>"
-        )
+        return _result_html("Automatic phase correction", *self._display_fields())
 
 
 def autophase(spectrum, *, exclude=None, baseline_options=None, apply=True, **options):
