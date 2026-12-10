@@ -159,7 +159,9 @@ shape: cp_buildup
   $ decay: 10.0, 0.01, none
 """
 _ = fitter.fit(signal)
-print(fitter.script)
+fitter.result
+
+# %%
 prediction = fitter.predict()
 ax = signal.plot_scatter(marker="o", label="Measured area", ylabel="Integrated area")
 _ = prediction.plot(ax=ax, clear=False, label="One CP law")
@@ -167,7 +169,7 @@ _ = ax.legend()
 _ = (signal - prediction).plot(marker="o", title="CP fit residuals")
 
 # %% [raw] raw_mimetype="text/restructuredtext"
-# The printed script contains the fitted values. The fit line connects values
+# The result table contains the fitted values. The fit line connects values
 # at the measured contact times. For this dataset and these settings, the
 # one-law fit gives about 0.213 ms for buildup and 9.19 ms for decay. Residuals are measured minus fitted areas on
 # the same time coordinate. Look for a systematic early-time or late-time
@@ -195,7 +197,9 @@ shape: cp_buildup
   $ decay: 7.0, 0.01, none
 """
 _ = two_laws.fit(signal)
-print(two_laws.script)
+two_laws.result
+
+# %%
 ax = signal.plot_scatter(marker="o", label="Measured area", ylabel="Integrated area")
 _ = prediction.plot(ax=ax, clear=False, label="One CP law", ls="--")
 _ = two_laws.predict().plot(ax=ax, clear=False, label="Two CP laws")

@@ -168,8 +168,9 @@ fitter = scp.Optimize(
     },
 ).fit(signal)
 result = fitter.result
-print("Converged:", result.diagnostics["success"])
-print("Apparent recovery time:", result.fitted_parameters["tau"])
+result
+
+# %%
 prediction = result.fitted
 ax = signal.plot_scatter(marker="o", label="Measured area", ylabel="Integrated area")
 _ = prediction.plot(ax=ax, clear=False, label="Saturation-recovery fit")
