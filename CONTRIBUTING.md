@@ -53,3 +53,23 @@ if __name__ == "__main__":
     scp.show()
 # sphinx_gallery_end_ignore
 ```
+
+## Package version
+
+The NMR package has its own release cycle. `setuptools-scm` derives its
+version from `spectrochempy-nmr-v*` Git tags; fetch the full history and tags
+before building. At an exact tag the package uses that release version.
+Five commits after `spectrochempy-nmr-v0.8.0rc1`, for example, it uses
+`0.8.0rc2.dev5`. Uncommitted changes add `+dirty`.
+
+`importlib.metadata.version("spectrochempy-nmr")`,
+`spectrochempy_nmr.__version__`, and `NMRPlugin.version` report the installed
+package version. Reinstall an editable checkout after new commits to refresh
+its metadata. An uninstalled source import reports `0+unknown`.
+Wheels and source distributions retain their version without Git at runtime.
+The Conda recipe keeps an explicit release version, checked against Git by
+the publication workflow and passed to the source build.
+Manual artifact builds and TestPyPI accept development versions; official
+publication accepts only exact final or RC versions. SCM-versioned releases
+must include the documentation version selector at their tag, so stable
+documentation can use that exact commit without adding a bootstrap overlay.

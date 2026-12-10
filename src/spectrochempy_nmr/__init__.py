@@ -8,6 +8,7 @@ from collections.abc import Callable
 from importlib import import_module
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution
+from importlib.metadata import version as distribution_version
 from os import PathLike
 from pathlib import Path
 
@@ -16,6 +17,12 @@ from spectrochempy.api.plugins import PluginCapability
 from spectrochempy.api.plugins import SpectroChemPyPlugin
 from spectrochempy.plugins.proxies import lazy_proxy
 from spectrochempy.utils.exceptions import SpectroChemPyError
+
+
+try:
+    __version__ = distribution_version("spectrochempy-nmr")
+except PackageNotFoundError:
+    __version__ = "0+unknown"
 
 
 def _check_nmrglue_installation() -> None:
@@ -569,7 +576,7 @@ class NMRPlugin(SpectroChemPyPlugin):
     """NMR plugin, providing Bruker TopSpin, Agilent/Varian, JEOL, and SIMPSON readers."""
 
     name = "nmr"
-    version = "0.8.0rc1"
+    version = __version__
     description = "NMR readers and tools for SpectroChemPy"
     spectrochempy_min_version = "1.1.0"
     PLUGIN_API_VERSION = CORE_PLUGIN_API_VERSION

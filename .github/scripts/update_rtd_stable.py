@@ -121,6 +121,19 @@ def _source_plugin_version(source: str) -> str:
 
 def _version_at(revision: str) -> str:
     try:
+        metadata = tomllib.loads(_git("show", f"{revision}:pyproject.toml"))
+        if "version" in metadata["project"].get("dynamic", []):
+            # New releases derive their version from the exact NMR tag. Never
+            # execute code from a historical revision to inspect its identity.
+            tag = _git(
+                "describe",
+                "--tags",
+                "--exact-match",
+                "--match",
+                "spectrochempy-nmr-v[0-9]*",
+                revision,
+            )
+            return tag.removeprefix("spectrochempy-nmr-v")
         return _source_plugin_version(_git("show", f"{revision}:{PLUGIN_SOURCE}"))
     except StableUpdateError as exc:
         raise StableUpdateError(
@@ -159,8 +172,8 @@ def _check_tag(remote: str, tag: str) -> tuple[str, str]:
     version = _release_tag_version(tag)
     release_commit = _git("rev-parse", f"refs/tags/{tag}^{{commit}}")
     metadata = tomllib.loads(_git("show", f"{release_commit}:pyproject.toml"))
-    project_version = str(metadata["project"]["version"])
     plugin_version = _version_at(release_commit)
+    project_version = str(metadata["project"].get("version", plugin_version))
     if project_version != version or plugin_version != version:
         raise StableUpdateError(
             f"Release tag {tag} is inconsistent: tag={version}, "
@@ -193,6 +206,14 @@ def _ensure_ancestor(ancestor: str, descendant: str, description: str) -> None:
 
 
 def _bootstrap_commit(release_commit: str, source_ref: str, version: str) -> str:
+    metadata = tomllib.loads(_git("show", f"{release_commit}:pyproject.toml"))
+    if "version" in metadata["project"].get("dynamic", []):
+        if not _selector_is_present(release_commit):
+            raise StableUpdateError(
+                "SCM-versioned releases must contain the version selector at "
+                "their release tag; a bootstrap overlay would change the version."
+            )
+        return release_commit
     _git("checkout", "--detach", release_commit)
     for path in OVERLAY_FILES:
         if not _has_object(f"{source_ref}:{path}"):

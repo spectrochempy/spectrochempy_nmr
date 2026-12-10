@@ -39,6 +39,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install version tooling
+        run: python -m pip install "setuptools-scm>=8"
+
       - name: Validate requested version
         id: policy
         run: |
@@ -57,11 +63,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == release ]]; then
             python .github/scripts/release_contract.py --event "$GITHUB_EVENT_PATH"
           fi
-          actual=$(python - <<'PY'
-          import tomllib
-          print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])
-          PY
-          )
+          actual=$(python -m setuptools_scm)
           recipe=$(awk '
             /^context:/ { in_context = 1; next }
             in_context && /^  version:/ {
@@ -72,7 +74,7 @@ jobs:
             }
           ' recipe.yaml)
           test "$EXPECTED" = "$actual" || {
-            echo "::error::pyproject version $actual != requested version $EXPECTED"
+            echo "::error::Git version $actual != requested version $EXPECTED"
             exit 1
           }
           test "$EXPECTED" = "$recipe" || {
