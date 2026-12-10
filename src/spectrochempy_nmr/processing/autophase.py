@@ -87,7 +87,9 @@ class AutoPhaseResult:
                     # values as HTML, while newer ones escape them themselves.
                     DisplayItem(
                         "html",
-                        '<div class="scp-output section">'
+                        '<div class="scp-output section" style="display:grid;'
+                        "grid-template-columns:minmax(0,1fr) auto minmax(0,1.4fr);"
+                        'gap:0.5em;overflow-wrap:anywhere">'
                         f'<div class="attr-name">{escape(key)}</div><div>:</div>'
                         f'<div class="attr-value">{escape(value)}</div></div>',
                     )
