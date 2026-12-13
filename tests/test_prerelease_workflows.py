@@ -42,11 +42,19 @@ def event(version="0.8.0rc1"):
 
 
 @pytest.mark.parametrize(
-    "version,label", [("0.8.0rc1", "prerelease"), ("0.8.0", "main")]
+    "version,label",
+    [("0.8.0rc1", "prerelease"), ("0.8.0rc2", "prerelease"), ("0.8.0", "main")],
 )
 def test_canonical_published_routes(version, label):
     payload = event(version)
     assert policy.published(payload, payload["release"])["label"] == label
+
+
+@pytest.mark.parametrize(
+    "nmr,core", [("0.8.0rc1", "1.5.0rc1"), ("0.8.0rc2", "1.5.0rc2"), ("0.8.0", "1.5.0")]
+)
+def test_candidate_core_pairs_preserve_published_rc1(nmr, core):
+    assert policy.describe(nmr)["core"] == core
 
 
 @pytest.mark.parametrize(
@@ -90,14 +98,14 @@ def test_candidate_metadata_and_ci_are_consistent():
     recipe = yaml.safe_load((ROOT / "recipe.yaml").read_text())
     assert "version" in project["project"]["dynamic"]
     assert "version" not in project["project"]
-    assert recipe["context"]["version"] == "0.8.0rc1"
+    assert recipe["context"]["version"] == "0.8.0rc2"
     assert "spectrochempy>=1.1.0,<2" in project["project"]["dependencies"]
     ci = yaml.safe_load((ROOT / ".github/workflows/test.yml").read_text())
-    commands = "\n".join(
-        step.get("run", "") for step in ci["jobs"]["candidate-core"]["steps"]
-    )
-    assert '"spectrochempy==1.5.0rc1" dist/*.whl' in commands
-    assert '"spectrochempy==1.5.0rc1" dist/*.tar.gz' in commands
+    candidate = ci["jobs"]["candidate-core"]
+    assert candidate["strategy"]["matrix"]["core-version"] == ["1.5.0rc1", "1.5.0rc2"]
+    commands = "\n".join(step.get("run", "") for step in candidate["steps"])
+    assert '"spectrochempy==${{ matrix.core-version }}" dist/*.whl' in commands
+    assert '"spectrochempy==${{ matrix.core-version }}" dist/*.tar.gz' in commands
     assert "tests/test_pulsar_fitting.py" in commands
     assert "assert scp.nmr.CentralTransitionModel" in commands
 
@@ -305,13 +313,16 @@ def test_workflows_only_expose_candidate_docs_after_publication():
     )
 
 
-def test_prerelease_docs_context_uses_exact_candidate_and_banner(monkeypatch):
+@pytest.mark.parametrize("candidate", ["0.8.0rc1", "0.8.0rc2"])
+def test_prerelease_docs_context_uses_exact_candidate_and_banner(
+    monkeypatch, candidate
+):
     monkeypatch.setenv("READTHEDOCS_VERSION", "prerelease")
     monkeypatch.setenv("READTHEDOCS_GIT_IDENTIFIER", "prerelease")
     monkeypatch.setenv("READTHEDOCS_GIT_COMMIT_HASH", "a" * 40)
     code = (
         "import json,runpy,sys,spectrochempy_nmr; "
-        "spectrochempy_nmr.NMRPlugin.version='0.8.0rc1'; "
+        f"spectrochempy_nmr.NMRPlugin.version={candidate!r}; "
         "c=runpy.run_path(sys.argv[1]); "
         "print(json.dumps({k:c[k] for k in "
         "['release','github_ref','core_docs_url','html_theme_options','html_context']}))"
@@ -320,7 +331,7 @@ def test_prerelease_docs_context_uses_exact_candidate_and_banner(monkeypatch):
         [sys.executable, "-I", "-c", code, str(ROOT / "docs/conf.py")], text=True
     )
     conf = json.loads(output.splitlines()[-1])
-    assert conf["release"] == "0.8.0rc1"
+    assert conf["release"] == candidate
     assert conf["github_ref"] == "a" * 40
     assert conf["core_docs_url"].endswith("/prerelease")
     assert (
@@ -363,7 +374,7 @@ def test_manual_build_policy_preserves_artifact_version(version):
     if ".dev" in version:
         assert policy.describe_build(version) == {
             "version": version,
-            "core": "1.5.0rc1",
+            "core": "1.5.0rc2",
         }
         with pytest.raises(ValueError):
             policy.published(event(version))
@@ -401,7 +412,7 @@ def test_workflow_policy_distinguishes_development_builds(tmp_path, event_name):
     if event_name == "workflow_dispatch":
         assert result.returncode == 0, result.stderr
         assert "version=0.8.0rc2.dev5" in output.read_text()
-        assert "core=1.5.0rc1" in output.read_text()
+        assert "core=1.5.0rc2" in output.read_text()
     else:
         assert result.returncode != 0
 

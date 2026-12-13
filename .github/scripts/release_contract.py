@@ -22,7 +22,13 @@ def describe(version):
         "tag": PREFIX + version,
         "prerelease": str(candidate).lower(),
         "label": "prerelease" if candidate else "main",
-        "core": "1.5.0rc1" if candidate else "1.5.0",
+        "core": (
+            "1.5.0rc1"
+            if version == "0.8.0rc1"
+            else "1.5.0rc2"
+            if candidate
+            else "1.5.0"
+        ),
         "conda_channels": (
             "-c spectrocat/label/prerelease -c spectrocat -c conda-forge"
             if candidate
@@ -40,7 +46,7 @@ def version_key(version):
 def describe_build(version):
     """Qualify development artifacts without assigning a production route."""
     if isinstance(version, str) and DEVELOPMENT_VERSION.fullmatch(version):
-        return {"version": version, "core": "1.5.0rc1"}
+        return {"version": version, "core": "1.5.0rc2"}
     return describe(version)
 
 

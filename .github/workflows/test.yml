@@ -130,13 +130,14 @@ jobs:
           python -I examples/processing/nmr/plot_complex_profiles.py
 
   candidate-core:
-    name: Qualify NMR against Core 1.5.0rc1
+    name: Qualify NMR against Core ${{ matrix.core-version }} (${{ matrix.python-version }})
     needs: artifacts
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.11", "3.13"]
+        core-version: ["1.5.0rc1", "1.5.0rc2"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -148,9 +149,12 @@ jobs:
           path: dist
       - name: Install published candidate Core and built NMR wheel
         run: |
-          python -m pip install "spectrochempy==1.5.0rc1" dist/*.whl pytest pytest-doctestplus zstandard
+          python -m pip install "spectrochempy==${{ matrix.core-version }}" dist/*.whl pytest pytest-doctestplus zstandard
           python -m pip check
-          python -I -c "from importlib.metadata import version; import spectrochempy as scp; assert version('spectrochempy') == '1.5.0rc1'; assert scp.nmr.CentralTransitionModel"
+          python -I -c "from importlib.metadata import version; import spectrochempy as scp; assert version('spectrochempy') == '${{ matrix.core-version }}'; assert scp.nmr.CentralTransitionModel"
+          if [ "${{ matrix.core-version }}" = "1.5.0rc2" ]; then
+            python -I -c "import spectrochempy as scp; assert all(callable(getattr(scp, name, None)) for name in ('complex_lorentzian', 'complex_gaussian', 'complex_voigt', 'complex_pseudovoigt'))"
+          fi
       - name: Qualify public fitting, processing and import contracts
         env:
           OPENBLAS_NUM_THREADS: "1"
@@ -166,7 +170,7 @@ jobs:
       - name: Qualify the sdist with the same published candidate Core
         run: |
           python -m venv "$RUNNER_TEMP/nmr-rc-sdist"
-          "$RUNNER_TEMP/nmr-rc-sdist/bin/python" -m pip install "spectrochempy==1.5.0rc1" dist/*.tar.gz pytest pytest-doctestplus
+          "$RUNNER_TEMP/nmr-rc-sdist/bin/python" -m pip install "spectrochempy==${{ matrix.core-version }}" dist/*.tar.gz pytest pytest-doctestplus
           "$RUNNER_TEMP/nmr-rc-sdist/bin/python" -m pip check
           "$RUNNER_TEMP/nmr-rc-sdist/bin/python" -I -m pytest -q tests/test_pulsar_fitting.py tests/test_nmr_plugin.py
 

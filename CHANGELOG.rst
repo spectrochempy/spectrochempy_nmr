@@ -7,6 +7,19 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+0.8.0rc2 (release candidate)
+----------------------------
+
+This candidate contains the cumulative changes from 0.8.0rc1 and the changes
+made since then. It is qualified against SpectroChemPy ``1.5.0rc2`` for the
+new Python fitting and complex-profile interfaces. Existing workflows retain
+their previous Core requirements. Install the candidate explicitly; it does
+not replace the stable release or stable documentation by default.
+
+* Explain how to install the matching development Core/NMR pair and align
+  the fitting reference with the selected documentation channel.
+  (`#227 <https://github.com/spectrochempy/spectrochempy_nmr/pull/227>`_)
+
 * Add explicit MQMAS regularization scans with retained MQMAS-only and joint
   fits, readable notebook comparisons and selection without refitting. Preserve
   RMS definitions, exact fractions, numerical failures and source provenance.
@@ -53,14 +66,6 @@ Unreleased
   use the native saturation-recovery law and ``CentralTransitionModel``,
   expose named results and rich fit summaries, and stack the PULSAR fit
   above its residuals in one figure.
-
-0.8.0rc1 (release candidate)
-----------------------------
-
-This candidate is qualified against SpectroChemPy ``1.5.0rc1`` for the new
-Python fitting interface. Existing workflows retain their previous Core
-requirements. Install the candidate explicitly; it does not replace the stable
-release or stable documentation by default.
 
 * Keep validated uniform raw 2D time axes ready for FFT with Core 1.5,
   including MQMAS/STMAS XF2 and quadrature-independent shearing. Account for

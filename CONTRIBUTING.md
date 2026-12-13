@@ -73,3 +73,12 @@ Manual artifact builds and TestPyPI accept development versions; official
 publication accepts only exact final or RC versions. SCM-versioned releases
 must include the documentation version selector at their tag, so stable
 documentation can use that exact commit without adding a bootstrap overlay.
+
+## Candidate release notes
+
+Each RC changelog section contains the cumulative changes for its final-release
+cycle. Fold the preceding candidate and Unreleased entries into the new RC
+section, preserving PR/issue references and scientific qualifications. Keep
+only the current candidate heading in the displayed changelog; published tags
+retain the historical notes. The final section absorbs the last candidate
+without duplicating its entries.
