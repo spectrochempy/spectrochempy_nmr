@@ -99,8 +99,7 @@ incompatible axes. Supply an explicit unit and backend unit for every
 amplitude declaration is
 ``scp.Parameter(1, min=0.1, max=2, unit="count", backend_unit="count",
 diagnostic_reference=1 * scp.ur.count)``. See the
-`Core Python model contract
-<https://www.spectrochempy.fr/latest/userguide/analysis/python_models.html>`_
+:external+core:doc:`Core Python model contract <userguide/analysis/python_models>`
 for linked units, logarithmic coordinates and local uncertainty qualifications.
 Typed and numerical-only components cannot be mixed in one composition.
 

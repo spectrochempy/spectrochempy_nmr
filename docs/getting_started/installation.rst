@@ -63,6 +63,32 @@ A normal installation continues to select stable releases. The documentation
 version menu exposes ``prerelease`` once its first build is available; selecting
 it is explicit and does not change the default ``latest`` or stable route.
 
+Use the latest development documentation
+----------------------------------------
+
+The ``latest`` documentation also covers changes made after the published
+candidate. In particular, the new complex profile helpers are absent from
+NMR ``0.8.0rc1`` and require Core helpers added after ``1.5.0rc1``. Installing
+RC1 does not provide these development features.
+
+To try them, use a separate test environment with Python 3.11 or newer and
+Git installed. Clone the NMR repository, then install it together with the
+matching Core revision pinned for its development documentation:
+
+.. code-block:: console
+
+   git clone https://github.com/spectrochempy/spectrochempy_nmr.git spectrochempy-nmr-dev
+   cd spectrochempy-nmr-dev
+   python -m pip install --upgrade -r docs/requirements-core-development.txt .
+   python -m pip check
+
+Keep this checkout when reproducing a development result: ``git rev-parse HEAD``
+identifies its NMR revision, and ``docs/requirements-core-development.txt``
+identifies the matching Core. Follow ``latest`` for this installation, and
+``prerelease`` for the published candidate. Development packages are not
+published on the Conda channels. These optional features do not change the
+minimum Core requirement of existing plugin workflows.
+
 Open a notebook
 ---------------
 
