@@ -18,7 +18,7 @@ this scale. A zero constraint covering every supported cell currently
 raises ``ValueError``.
 
 .. automodule:: spectrochempy_nmr.mqmas_inversion
-   :members: Kernel, build_kernel, FitResult, fit, ProfilePoint, profile
+   :members: Kernel, build_kernel, FitResult, fit, ProfilePoint, profile, scan_regularization, MQMASRegularizationScan
 
 .. autofunction:: spectrochempy_nmr.mqmas_inversion.mqmas_response
 
@@ -54,8 +54,3 @@ This first scan uses the ordinary population fit without column normalization or
 local population constraints. A reduced residual is not a guarantee of a unique
 or scientifically reliable population distribution. The synthetic guide retains
 the separate checks on grids, masks, RF models and regularization.
-
-.. autofunction:: spectrochempy_nmr.mqmas_inversion.scan_regularization
-
-.. autoclass:: spectrochempy_nmr.mqmas_inversion.MQMASRegularizationScan
-   :members:
