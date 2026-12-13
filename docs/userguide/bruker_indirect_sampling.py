@@ -73,11 +73,8 @@ _ = rr.plot(
 # processing sizes and references. Zero filling increases the displayed
 # grid size while the number of acquired points remains 73.
 #
-# The measurement and parameters are attributed to Christian Fernandez,
-# LCS, and distributed under CC BY 4.0 through
-# `spectrochempy_data <https://github.com/spectrochempy/spectrochempy_data/tree/08bb9b0cbff8f4363c48b6bff7ccb743f8140e0a/testdata/nmrdata/bruker/tests/nmr/topspin_2d/1>`_.
-# See the `fixture manifest <https://github.com/spectrochempy/spectrochempy_nmr/blob/docs/bruker-f1-workflows/docs/gallery-fixtures.toml>`_
-# for the pinned files used by the documentation build.
+# File: `topspin_2d/1/ser and parameters <https://github.com/spectrochempy/spectrochempy_data/tree/08bb9b0cbff8f4363c48b6bff7ccb743f8140e0a/testdata/nmrdata/bruker/tests/nmr/topspin_2d/1>`_.
+# Author: Christian Fernandez, LCS. Licence: CC BY 4.0.
 
 # %% [raw] raw_mimetype="text/restructuredtext"
 # Paired nonuniform sampling

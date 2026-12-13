@@ -15,10 +15,11 @@
 # # Compare a measured alumina spectrum with a disorder model
 #
 # The archived experiment is titled "Alumine 800 C" and observes 27Al at
-# 130.306 MHz. It is distributed in `spectrochempy_data` under CC BY 4.0,
-# supplied with permission by Christian Fernandez. This guide reads the
-# existing processed spectrum and overlays an illustrative two-component
-# extended Czjzek model. It does not adjust that model to the observation.
+# 130.306 MHz. This guide overlays an illustrative two-component extended
+# Czjzek model on its processed spectrum. It does not fit the observation.
+#
+# File: [alumina_800C/12/pdata/1/1r](https://github.com/spectrochempy/spectrochempy_data/blob/34448ef343f17a2ee57d2bc06661ac90e2d1ff48/testdata/nmrdata/bruker/tests/nmr/alumina_800C/12/pdata/1/1r).
+# Attribution: Christian Fernandez. Licence: CC BY 4.0.
 #
 # ## Read and select the central region
 #
