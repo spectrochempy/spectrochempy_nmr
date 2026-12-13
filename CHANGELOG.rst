@@ -16,6 +16,11 @@ new Python fitting and complex-profile interfaces. Existing workflows retain
 their previous Core requirements. Install the candidate explicitly; it does
 not replace the stable release or stable documentation by default.
 
+* Prepare RC2 with cumulative release notes, matching Core RC2 qualification
+  and the Conda prerelease route, while retaining RC1 qualification and
+  existing runtime dependency requirements.
+  (`#228 <https://github.com/spectrochempy/spectrochempy_nmr/pull/228>`_)
+
 * Explain how to install the matching development Core/NMR pair and align
   the fitting reference with the selected documentation channel.
   (`#227 <https://github.com/spectrochempy/spectrochempy_nmr/pull/227>`_)
