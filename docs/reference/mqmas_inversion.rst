@@ -35,3 +35,27 @@ MQMAS and MAS RMS percentages use each observation's maximum absolute unmasked
 intensity; the objective also includes regularization. MAS gain and baseline
 belong to the peak-normalized model, not the original signal units. These
 numbers do not provide uncertainties or establish scientific validity.
+
+Regularization scans
+--------------------
+
+``scan_regularization`` calls the same engine for each explicitly supplied
+strength, once for MQMAS alone and optionally once for the joint experiment.
+Display the scan, ``scan.rows[0]`` or ``scan.select(regularization=0.01)`` directly.
+``scan.trials`` retains the complete ``mqmas_only`` and optional ``joint`` fits;
+``to_dict()`` exports detached settings, raw RMS fractions and availability codes.
+Only the table converts RMS to percentages of each unmasked observation peak.
+The scan preserves input order and repeated strengths and never chooses a best
+trial. Missing support or known solver failures keep their reasons and do not
+remove other trials. Configuration errors propagate. Kernel grids and source
+histories remain available through ``history_entries``.
+
+This first scan uses the ordinary population fit without column normalization or
+local population constraints. A reduced residual is not a guarantee of a unique
+or scientifically reliable population distribution. The synthetic guide retains
+the separate checks on grids, masks, RF models and regularization.
+
+.. autofunction:: spectrochempy_nmr.mqmas_inversion.scan_regularization
+
+.. autoclass:: spectrochempy_nmr.mqmas_inversion.MQMASRegularizationScan
+   :members:

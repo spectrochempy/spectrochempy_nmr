@@ -375,13 +375,19 @@ _ = scp.plot_multiple(
 # across several cells; a visually smooth map can still give biased fractions.
 
 # %%
-print("lambda      MQMAS RMS    joint Q RMS   joint MAS RMS")
-for strength in (0, 0.001, 0.01, 0.1):
-    qfit = inv.fit(mqmas, q_kernel, regularization=strength)
-    both = inv.fit(
-        mqmas, q_kernel, mas=mas, mas_kernel=m_kernel, regularization=strength
-    )
-    print(f"{strength:<11g} {qfit.rms:>9.3%} {both.rms:>13.3%} {both.mas_rms:>14.3%}")
+scan = inv.scan_regularization(
+    mqmas,
+    q_kernel,
+    regularization=[0, 0.001, 0.01, 0.1],
+    mas=mas,
+    mas_kernel=m_kernel,
+)
+scan
+
+# %%
+# Select a supplied strength without repeating the fits. Each trial retains
+# mqmas_only and joint FitResults; rows and to_dict() keep exact RMS fractions.
+scan.select(regularization=0.01)
 
 # %% [markdown]
 # Before interpreting measured populations, vary the parameter range and grid

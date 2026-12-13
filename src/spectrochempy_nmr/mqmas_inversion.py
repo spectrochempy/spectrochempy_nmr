@@ -1,6 +1,8 @@
 """Nonnegative inversion of phased MQMAS spectra on a shift and Pq grid."""
 
+from copy import deepcopy
 from dataclasses import dataclass
+from html import escape
 from itertools import product
 
 import numpy as np
@@ -18,6 +20,14 @@ from ._result_display import _dataset_summary, _result_html, _result_text
 from ._mqmas_response import mas_response as mas_response
 from ._mqmas_response import mqmas_response as mqmas_response
 from ._mqmas_response import z_filtered_3qmas_response as z_filtered_3qmas_response
+
+
+class _UnavailableFitError(ValueError):
+    """An otherwise configured fit has no usable numerical support."""
+
+
+class _FitConvergenceError(RuntimeError):
+    """A numerical solve did not converge."""
 
 
 def _axis(values, name, *, grid=False):
@@ -258,7 +268,9 @@ def _observations(spectrum, kernel, dimension):
     ).ravel()
     target = np.asarray(data.ravel()[unmasked], dtype=float)
     if not target.size or not np.isfinite(target).all() or not np.any(target):
-        raise ValueError("Expected finite unmasked intensities and a nonzero peak.")
+        raise _UnavailableFitError(
+            "Expected finite unmasked intensities and a nonzero peak."
+        )
     peak = np.abs(target).max()
     return kernel.matrix[unmasked], target / peak, unmasked, peak
 
@@ -286,11 +298,14 @@ def _solve(matrix, rhs, constraint):
     factor = cholesky(system, lower=True)
 
     def solve(linear):
-        return nnls(
-            factor.T,
-            solve_triangular(factor, linear, lower=True),
-            maxiter=10 * rhs.size,
-        )[0]
+        try:
+            return nnls(
+                factor.T,
+                solve_triangular(factor, linear, lower=True),
+                maxiter=10 * rhs.size,
+            )[0]
+        except RuntimeError as error:
+            raise _FitConvergenceError(str(error)) from error
 
     if constraint is None:
         return solve(rhs)
@@ -310,7 +325,7 @@ def _solve(matrix, rhs, constraint):
             break
         bound *= 2
     else:
-        raise RuntimeError("Could not bracket the local population constraint.")
+        raise _FitConvergenceError("Could not bracket the local population constraint.")
     low, high = sorted((0.0, bound))
     multiplier = brentq(error, low, high, xtol=1e-12, rtol=1e-12)
     return solve(target - multiplier * multiplier_scale * region)
@@ -403,7 +418,9 @@ def fit(
     q, y, selected, peak = _observations(spectrum, kernel, 2)
     norms = np.linalg.norm(q, axis=0)
     if not np.any(norms):
-        raise ValueError("The MQMAS experiment has no observable kernel columns.")
+        raise _UnavailableFitError(
+            "The MQMAS experiment has no observable kernel columns."
+        )
     support = (norms > 0) & (norms >= minimum_column_norm * norms.max())
     if mas is not None:
         if not (
@@ -421,7 +438,9 @@ def fit(
     if local_weight == 0:
         support &= ~region
     if not support.any() or (local_weight and not (region & support).any()):
-        raise ValueError("The requested fit has no observable supported columns.")
+        raise _UnavailableFitError(
+            "The requested fit has no observable supported columns."
+        )
 
     scale = norms[support] if normalize_columns else np.ones(support.sum())
     design = q[:, support] / scale
@@ -465,7 +484,9 @@ def fit(
         else:
             initial = (projected @ zc) / length
         if not np.isfinite(initial) or initial <= 0 or not np.any(m):
-            raise ValueError("MAS gain is unidentifiable on the supported columns.")
+            raise _UnavailableFitError(
+                "MAS gain is unidentifiable on the supported columns."
+            )
         center = np.log(initial)
         for span in (3.0, 6.0):
             search = minimize_scalar(
@@ -477,7 +498,7 @@ def fit(
             if search.success and abs(search.x - center) < span - 0.03:
                 break
         else:
-            raise RuntimeError(
+            raise _FitConvergenceError(
                 "The positive MAS gain search did not reach an interior minimum."
             )
         gain = np.exp(search.x)
@@ -547,3 +568,282 @@ def profile(spectrum, kernel, mas, mas_kernels, *, local_region, weights, **opti
             ProfilePoint(None if weight is None else float(weight), width, result)
         )
     return tuple(points)
+
+
+@dataclass(frozen=True)
+class _RegularizationTrial:
+    regularization: float
+    mqmas_only: FitResult | None
+    joint: FitResult | None
+    reasons: dict
+
+
+def _scan_display(rows):
+    joint = any("joint_mqmas_rms" in row for row in rows)
+    headers = ["Regularization", "MQMAS-only RMS / peak (%)"]
+    keys = ["mqmas_rms"]
+    if joint:
+        headers.extend(("Joint MQMAS RMS / peak (%)", "Joint MAS RMS / peak (%)"))
+        keys.extend(("joint_mqmas_rms", "joint_mas_rms"))
+    reasons = any(row["reasons"] for row in rows)
+    if reasons:
+        headers.append("Unavailable reason")
+    values = []
+    for row in rows:
+        cells = [str(row["regularization"])]
+        for key in keys:
+            value = row.get(key)
+            if value is None or not np.isfinite(value):
+                cells.append("—")
+            elif abs(value) > np.finfo(float).max / 100:
+                cells.append(f"{value:.6g} × 100")
+            else:
+                cells.append(f"{100 * value:.6g}")
+        if reasons:
+            cells.append(
+                "; ".join(f"{key}: {value}" for key, value in row["reasons"].items())
+            )
+        values.append(cells)
+    return headers, values
+
+
+def _scan_html(rows):
+    headers, values = _scan_display(rows)
+    head = "".join(f'<th scope="col">{escape(h)}</th>' for h in headers)
+    body = "".join(
+        "<tr>" + "".join(f"<td>{escape(v)}</td>" for v in row) + "</tr>"
+        for row in values
+    )
+    return (
+        '<div class="scp-output" style="overflow-x:auto"><table><caption>MQMAS regularization scan</caption><thead><tr>'
+        + head
+        + "</tr></thead><tbody>"
+        + body
+        + "</tbody></table></div>"
+    )
+
+
+class _RegularizationRow(dict):
+    def _repr_html_(self):
+        return _scan_html([self])
+
+
+@dataclass(frozen=True)
+class MQMASRegularizationScan:
+    """Ordered trials retaining separate MQMAS-only and optional joint fits.
+
+    ``rows`` has individual notebook display; ``to_dict()`` exports detached
+    settings, raw peak-relative RMS fractions and availability codes, without
+    embedding spectrum arrays. ``trials`` keeps all full FitResult objects.
+    Selection and display never refit or choose a preferred regularization.
+    """
+
+    trials: tuple
+    parameters: dict
+    _history: tuple
+    _with_mas: bool
+
+    def __iter__(self):
+        return iter(self.trials)
+
+    def __len__(self):
+        return len(self.trials)
+
+    @property
+    def history_entries(self):
+        """Return detached observations, kernel grids and scan provenance."""
+        return deepcopy(list(self._history))
+
+    def to_dict(self):
+        """Export exact RMS fractions, settings, strengths and failure reasons."""
+        rows = []
+        for trial in self.trials:
+            row = {
+                "regularization": trial.regularization,
+                "parameters": deepcopy(self.parameters),
+                "mqmas_rms": None if trial.mqmas_only is None else trial.mqmas_only.rms,
+                "reasons": deepcopy(trial.reasons),
+            }
+            if self._with_mas:
+                row.update(
+                    joint_mqmas_rms=None if trial.joint is None else trial.joint.rms,
+                    joint_mas_rms=None if trial.joint is None else trial.joint.mas_rms,
+                )
+            present = [
+                row[key]
+                for key in ("mqmas_rms", "joint_mqmas_rms", "joint_mas_rms")
+                if key in row
+            ]
+            available = sum(
+                value is not None and np.isfinite(value) for value in present
+            )
+            row["status"] = (
+                "available"
+                if available == len(present)
+                else "partial"
+                if available
+                else "unavailable"
+            )
+            rows.append(row)
+        return rows
+
+    @property
+    def rows(self):
+        """Return detached dictionaries with a native one-row table."""
+        return [_RegularizationRow(row) for row in self.to_dict()]
+
+    def select(self, *, regularization):
+        """Select all trials at an exact supplied strength without recomputing."""
+        trials = tuple(
+            trial for trial in self.trials if trial.regularization == regularization
+        )
+        if not trials:
+            raise KeyError(regularization)
+        return type(self)(
+            trials, deepcopy(self.parameters), self._history, self._with_mas
+        )
+
+    def _repr_html_(self):
+        return _scan_html(self.to_dict())
+
+    def __repr__(self):
+        headers, values = _scan_display(self.to_dict())
+        return (
+            "MQMAS regularization scan\n"
+            + " | ".join(headers)
+            + "\n"
+            + "\n".join(" | ".join(row) for row in values)
+        )
+
+
+def scan_regularization(
+    spectrum,
+    kernel,
+    *,
+    regularization,
+    mas=None,
+    mas_kernel=None,
+    mas_weight=1.0,
+    minimum_column_norm=0.0,
+):
+    """Fit each explicit regularization strength with the existing MQMAS engine.
+
+    Each trial runs MQMAS alone and, if MAS is supplied, the joint fit with
+    default population normalization and no local population constraint.
+    Remaining settings are explicit keyword arguments shared by every trial.
+    RMS retains the engine's maximum absolute unmasked observation reference.
+    The table alone converts fractions to percentages; precise values and full
+    FitResults remain accessible. A smaller residual does not select a best
+    population estimate or establish scientific validity.
+
+    Supply a nonempty iterable of finite nonnegative numerical strengths.
+    Missing MAS/kernel pairs, mismatched coordinates/grids and malformed
+    settings are errors. Expected unavailable support, numerical range and
+    convergence failures retain the affected fit as None with its reason;
+    other exceptions propagate. Inputs and kernels are not modified.
+    """
+    strengths = tuple(regularization)
+    if not strengths or any(
+        isinstance(v, (bool, np.bool_))
+        or np.ndim(v)
+        or not np.isrealobj(v)
+        or not np.isfinite(v)
+        or v < 0
+        for v in strengths
+    ):
+        raise ValueError("regularization requires finite nonnegative scalar strengths")
+    if any(
+        not np.isfinite(float(value)) or value != float(value) for value in strengths
+    ):
+        raise ValueError("Strengths must be exactly representable in float64")
+    if (mas is None) != (mas_kernel is None):
+        raise ValueError("Supply both mas and mas_kernel for a joint scan")
+    if (
+        not np.isfinite(mas_weight)
+        or mas_weight <= 0
+        or not 0 <= minimum_column_norm <= 1
+    ):
+        raise ValueError(
+            "Supply a positive MAS weight and minimum_column_norm in [0,1]"
+        )
+
+    def validate(observation, model, dimension):
+        if not isinstance(model, Kernel):
+            raise TypeError("Expected an MQMAS inversion Kernel")
+        axes = _axes(observation, dimension)
+        if len(axes) != len(model.axes_ppm) or any(
+            not np.array_equal(a, b) for a, b in zip(axes, model.axes_ppm)
+        ):
+            raise ValueError("Spectrum coordinates do not match the kernel")
+        if np.iscomplexobj(observation.data):
+            raise ValueError("Pass the phased real spectrum")
+
+    validate(spectrum, kernel, 2)
+    if mas is not None:
+        validate(mas, mas_kernel, 1)
+        if not (
+            np.array_equal(kernel.shift_ppm, mas_kernel.shift_ppm)
+            and np.array_equal(kernel.pq_mhz, mas_kernel.pq_mhz)
+        ):
+            raise ValueError("MQMAS and MAS kernels must share the parameter grid")
+    parameters = {"mas_weight": mas_weight, "minimum_column_norm": minimum_column_norm}
+    trials = []
+    expected_errors = (
+        _UnavailableFitError,
+        _FitConvergenceError,
+        FloatingPointError,
+        OverflowError,
+        np.linalg.LinAlgError,
+    )
+    for strength in strengths:
+        reasons = {}
+
+        def run(label, **options):
+            try:
+                result = fit(
+                    spectrum,
+                    kernel,
+                    regularization=strength,
+                    minimum_column_norm=minimum_column_norm,
+                    **options,
+                )
+            except expected_errors as error:
+                reasons[label] = str(error)
+                return None
+            if not np.isfinite(result.rms) or (
+                label == "joint"
+                and (result.mas_rms is None or not np.isfinite(result.mas_rms))
+            ):
+                reasons[label] = "Non-finite RMS returned by the fit"
+            return result
+
+        qfit = run("MQMAS only")
+        joint = (
+            run("joint", mas=mas, mas_kernel=mas_kernel, mas_weight=mas_weight)
+            if mas is not None
+            else None
+        )
+        trials.append(_RegularizationTrial(float(strength), qfit, joint, reasons))
+    history = [{"source": "mqmas", "history": spectrum.history_entries}]
+    if mas is not None:
+        history.append({"source": "mas", "history": mas.history_entries})
+
+    def grid(model):
+        return {
+            "axes_ppm": [axis.tolist() for axis in model.axes_ppm],
+            "shift_ppm": model.shift_ppm.tolist(),
+            "pq_mhz": model.pq_mhz.tolist(),
+        }
+
+    history.append(
+        {
+            "operation": "scan_regularization",
+            "parameters": {**deepcopy(parameters), "regularization": list(strengths)},
+            "mqmas_kernel": grid(kernel),
+            "mas_kernel": None if mas_kernel is None else grid(mas_kernel),
+            "rms_reference": "Maximum absolute unmasked intensity of each observation",
+        }
+    )
+    return MQMASRegularizationScan(
+        tuple(trials), deepcopy(parameters), tuple(history), mas is not None
+    )
