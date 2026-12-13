@@ -165,3 +165,23 @@ def test_repeated_strength_selection_and_nonfinite_fit_preserve_records(monkeypa
     history = result.history_entries
     history[-1]["mqmas_kernel"]["shift_ppm"].clear()
     assert result.history_entries[-1]["mqmas_kernel"]["shift_ppm"] == [0, 1, 2]
+
+
+@pytest.mark.parametrize("dtype", [np.int64, np.uint64])
+def test_integer_array_strengths_cannot_silently_round(dtype):
+    q, k, *_ = observations()
+    with pytest.raises(ValueError, match="exactly representable"):
+        inv.scan_regularization(q, k, regularization=np.array([2**53 + 1], dtype=dtype))
+    scan = inv.scan_regularization(q, k, regularization=np.array([0, 1], dtype=dtype))
+    assert scan.select(regularization=1).rows[0]["regularization"] == 1
+
+
+@pytest.mark.parametrize("weight", [1e155, np.float64(1e155)])
+def test_finite_overflowing_joint_weight_retains_mqmas_only_trials(weight):
+    q, k, m, mk = observations()
+    scan = inv.scan_regularization(
+        q, k, regularization=[0, 0.01], mas=m, mas_kernel=mk, mas_weight=weight
+    )
+    assert len(scan) == 2
+    assert all(t.mqmas_only is not None and t.joint is None for t in scan)
+    assert all(r["status"] == "partial" and "joint" in r["reasons"] for r in scan.rows)

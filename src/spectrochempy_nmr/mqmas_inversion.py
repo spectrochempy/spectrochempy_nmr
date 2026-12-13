@@ -742,7 +742,10 @@ def scan_regularization(
     convergence failures retain the affected fit as None with its reason;
     other exceptions propagate. Inputs and kernels are not modified.
     """
-    strengths = tuple(regularization)
+    strengths = tuple(
+        value.item() if isinstance(value, np.generic) else value
+        for value in regularization
+    )
     if not strengths or any(
         isinstance(v, (bool, np.bool_))
         or np.ndim(v)
@@ -800,13 +803,14 @@ def scan_regularization(
 
         def run(label, **options):
             try:
-                result = fit(
-                    spectrum,
-                    kernel,
-                    regularization=strength,
-                    minimum_column_norm=minimum_column_norm,
-                    **options,
-                )
+                with np.errstate(over="raise", invalid="raise", divide="raise"):
+                    result = fit(
+                        spectrum,
+                        kernel,
+                        regularization=strength,
+                        minimum_column_norm=minimum_column_norm,
+                        **options,
+                    )
             except expected_errors as error:
                 reasons[label] = str(error)
                 return None
