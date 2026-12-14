@@ -11,14 +11,16 @@ Unreleased
 ----------------------------
 
 This candidate contains the cumulative changes from 0.8.0rc1 and 0.8.0rc2,
-including the gallery manifest correction required for PyPI publication. It is qualified against SpectroChemPy ``1.5.0rc2`` for the
+including the gallery manifest correction required for PyPI publication.
+It is qualified against SpectroChemPy ``1.5.0rc2`` for the
 new Python fitting and complex-profile interfaces. Existing workflows retain
 their previous Core requirements. Install the candidate explicitly; it does
 not replace the stable release or stable documentation by default.
 
 * Register the synthetic complex-profile example in the public gallery
   manifest and execute it without downloaded data when the matching Core
-  helpers are available.
+  helpers are available. Check both contracts in the candidate CI matrix.
+  (`#229 <https://github.com/spectrochempy/spectrochempy_nmr/pull/229>`_)
 
 * Prepare RC2 with cumulative release notes, matching Core RC2 qualification
   and the Conda prerelease route, while retaining RC1 qualification and
