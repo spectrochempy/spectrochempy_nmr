@@ -35,6 +35,7 @@ JEOL_DATA = {
 def _has_nmr_example_data(example: Path) -> bool:
     if example.stem in {
         "plot_autophase_result",
+        "plot_complex_profiles",
         "plot_fit_central_transition",
         "plot_simulate_central_transition",
         "plot_processing_nmr_2d",
@@ -102,6 +103,11 @@ def test_nmr_gallery_manifest_covers_all_public_examples():
 @pytest.mark.parametrize("relative_path", VISIBLE_EXAMPLES, ids=VISIBLE_EXAMPLES)
 def test_public_nmr_gallery_examples_execute(relative_path, tmp_path):
     example = PLUGIN_ROOT / "examples" / relative_path
+    if example.stem == "plot_complex_profiles" and not all(
+        callable(getattr(scp, name, None))
+        for name in ("complex_gaussian", "complex_voigt", "complex_pseudovoigt")
+    ):
+        pytest.skip("Core complex-profile helpers are not available")
     if not _has_nmr_example_data(example):
         pytest.skip("NMR example data not available in this environment")
 

@@ -43,7 +43,12 @@ def event(version="0.8.0rc1"):
 
 @pytest.mark.parametrize(
     "version,label",
-    [("0.8.0rc1", "prerelease"), ("0.8.0rc2", "prerelease"), ("0.8.0", "main")],
+    [
+        ("0.8.0rc1", "prerelease"),
+        ("0.8.0rc2", "prerelease"),
+        ("0.8.0rc3", "prerelease"),
+        ("0.8.0", "main"),
+    ],
 )
 def test_canonical_published_routes(version, label):
     payload = event(version)
@@ -51,7 +56,13 @@ def test_canonical_published_routes(version, label):
 
 
 @pytest.mark.parametrize(
-    "nmr,core", [("0.8.0rc1", "1.5.0rc1"), ("0.8.0rc2", "1.5.0rc2"), ("0.8.0", "1.5.0")]
+    "nmr,core",
+    [
+        ("0.8.0rc1", "1.5.0rc1"),
+        ("0.8.0rc2", "1.5.0rc2"),
+        ("0.8.0rc3", "1.5.0rc2"),
+        ("0.8.0", "1.5.0"),
+    ],
 )
 def test_candidate_core_pairs_preserve_published_rc1(nmr, core):
     assert policy.describe(nmr)["core"] == core
@@ -98,7 +109,7 @@ def test_candidate_metadata_and_ci_are_consistent():
     recipe = yaml.safe_load((ROOT / "recipe.yaml").read_text())
     assert "version" in project["project"]["dynamic"]
     assert "version" not in project["project"]
-    assert recipe["context"]["version"] == "0.8.0rc2"
+    assert recipe["context"]["version"] == "0.8.0rc3"
     assert "spectrochempy>=1.1.0,<2" in project["project"]["dependencies"]
     ci = yaml.safe_load((ROOT / ".github/workflows/test.yml").read_text())
     candidate = ci["jobs"]["candidate-core"]
@@ -313,7 +324,7 @@ def test_workflows_only_expose_candidate_docs_after_publication():
     )
 
 
-@pytest.mark.parametrize("candidate", ["0.8.0rc1", "0.8.0rc2"])
+@pytest.mark.parametrize("candidate", ["0.8.0rc1", "0.8.0rc2", "0.8.0rc3"])
 def test_prerelease_docs_context_uses_exact_candidate_and_banner(
     monkeypatch, candidate
 ):

@@ -163,6 +163,8 @@ jobs:
           tests/test_pulsar_fitting.py tests/test_nmr_plugin.py tests/test_profiles.py tests/test_profile_families.py
           tests/test_processing_architecture.py tests/test_interop_conversion.py
           tests/test_nmr_units.py tests/test_automatic_xfshear.py
+      - name: Check the gallery manifest and synthetic complex profiles
+        run: python -I -m pytest -q tests/test_examples_gallery.py -k "manifest or complex_profiles"
       - name: Test release routing and RTD controls in a separate process
         run: python -I -m pytest -q tests/test_prerelease_workflows.py
       - name: Qualify synthetic Agilent refusals with Core reader-error propagation

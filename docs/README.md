@@ -46,7 +46,7 @@ build that core tag on Read the Docs before publishing the tagged NMR docs.
 
 ## Opt-in prerelease documentation
 
-NMR 0.8.0rc2 is prepared against Core 1.5.0rc2, pinned by exact version
+NMR 0.8.0rc3 is prepared against Core 1.5.0rc2, pinned by exact version
 in `requirements-rtd.txt`. Publish Core RC2 before building the NMR release
 documentation or running its remote RC2 qualification. Older stable documentation
 keeps its own release requirements; the global minimum Core requirement of
@@ -54,7 +54,7 @@ the plugin is unchanged. The new Python fitting interface still requires the
 Core 1.5 API. Final NMR qualification must use the final Core before publication.
 
 A published GitHub RC must have a canonical `spectrochempy-nmr-v<version>`
-tag, for example `spectrochempy-nmr-v0.8.0rc2`, and `prerelease=true`. The package jobs validate that agreement; Conda
+tag, for example `spectrochempy-nmr-v0.8.0rc3`, and `prerelease=true`. The package jobs validate that agreement; Conda
 uses only `spectrocat/label/prerelease`. Finals use `main` and the existing
 final-only stable documentation workflow.
 

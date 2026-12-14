@@ -73,6 +73,11 @@ section = "NMR processing"
 section_ref = "examples-processing-nmr-index"
 
 [[examples]]
+path = "processing/nmr/plot_complex_profiles.py"
+section = "NMR processing"
+section_ref = "examples-processing-nmr-index"
+
+[[examples]]
 path = "analysis/nmr/plot_processing_nmr.py"
 section = "Analysis"
 section_ref = "examples-analysis-index"
