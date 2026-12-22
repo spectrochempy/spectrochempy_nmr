@@ -270,53 +270,70 @@ def _nmr_coord_reversed(coord) -> bool | None:
 
 
 def _nmr_concat_extract_metadata(datasets):
-    """Extract metadata coordinates for variable-parameter TopSpin datasets."""
+    """Extract row coordinates from varying legacy TopSpin parameters."""
     import numpy as np  # noqa: PLC0415
 
-    if datasets[0].origin != "topspin":
+    if len(datasets) < 2 or any(
+        dataset.origin != "topspin"
+        or dataset.dims != ["y", "x"]
+        or dataset.shape[0] != 1
+        for dataset in datasets
+    ):
         return None
-    metacoords: dict[str, list] = {}
-    meta0 = datasets[0].meta
-    for i, dataset in enumerate(datasets):
-        if i == 0:
+
+    metacoords = {}
+    for key in datasets[0].meta:
+        if key in {"file_size", "pprog", "phc0", "phc1", "nsold"}:
             continue
-        meta = dataset.meta
-        for key in meta0:
-            if key in ["file_size", "pprog", "phc0", "phc1", "nsold"]:
-                continue
-            keepitem = key if key != "date" else "timestamp"
-            if np.any(meta0[key][-1] != meta[key][-1]):
-                if hasattr(meta0[key][-1], "size") and meta0[key][-1].size > 1:
-                    for idx in range(meta0[key][-1].size):
-                        if np.any(meta0[key][-1][idx] == meta[key][-1][idx]):
-                            continue
-                        itemi = f"{key}{idx}"
-                        if itemi not in metacoords:
-                            metacoords[itemi] = [
-                                meta0[key][-1][idx],
-                                meta[key][-1][idx],
-                            ]
-                        else:
-                            metacoords[itemi].append(meta[key][-1][idx])
-                    continue
-                if keepitem not in metacoords:
-                    metacoords[keepitem] = [meta0[key][-1], meta[key][-1]]
-                else:
-                    metacoords[keepitem].append(meta[key][-1])
+        per_dimension = [dataset.meta.get(key) for dataset in datasets]
+        if not all(isinstance(value, list) and value for value in per_dimension):
+            continue
+
+        values = [value[-1] for value in per_dimension]
+        units = getattr(values[0], "units", None)
+        if any(getattr(value, "units", None) != units for value in values):
+            continue
+        try:
+            rows = np.asarray([getattr(value, "magnitude", value) for value in values])
+        except ValueError:
+            continue
+        if rows.dtype.kind not in "biuf" or rows.ndim not in (1, 2):
+            continue
+
+        name = "timestamp" if key == "date" else key
+        if rows.ndim == 1 or rows.shape[1] == 1:
+            column = rows.reshape(-1)
+            if np.any(column != column[0]):
+                metacoords[name] = (column, units)
+        else:
+            for index, column in enumerate(rows.T):
+                if np.any(column != column[0]):
+                    metacoords[f"{key}{index}"] = (column, units)
     return metacoords
 
 
 def _nmr_concat_postprocess(out, datasets, **kwargs):
-    """Post-process concatenation for NMR TopSpin datasets."""
+    """Preserve TopSpin channels and attach acquisition-series coordinates."""
     from spectrochempy.core.dataset.coord import Coord  # noqa: PLC0415
     from spectrochempy.core.dataset.coordset import CoordSet  # noqa: PLC0415
+    from spectrochempy.utils.exceptions import DimensionsCompatibilityError  # noqa: PLC0415
+
+    first = datasets[0]
+    if first.origin == "topspin" and "c" in first.dims:
+        axis = first.dims.index("c")
+        if out.shape[axis] != first.shape[axis]:
+            raise DimensionsCompatibilityError(
+                "Cannot concatenate TopSpin datasets along the NMR channel axis."
+            )
 
     metacoords = kwargs.get("metacoords", {})
-    if metacoords:
-        coords = []
-        for key, value in metacoords.items():
-            coords.append(Coord(value, title=key))
-        out.y = CoordSet(coords)
+    if metacoords and out.shape[0] == len(datasets):
+        out.y = CoordSet(
+            [
+                Coord(values, units=units, title=key)
+                for key, (values, units) in metacoords.items()
+            ]
+        )
     return out
 
 
