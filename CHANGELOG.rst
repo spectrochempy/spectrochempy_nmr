@@ -7,6 +7,18 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+0.8.1
+-----
+
+* Fix ``scp.stack()`` on TopSpin traces containing structured acquisition
+  metadata. Preserve one coordinate value per trace, including repeated
+  values, and retain units for varying parameters such as CP contact time.
+  (`#235 <https://github.com/spectrochempy/spectrochempy_nmr/pull/235>`_)
+
+* Keep QF magnitude spectra real during TopSpin XFB replay, including when
+  the source FID has an explicit complex data type. This preserves the
+  number of spectral points with SpectroChemPy 1.5.1.
+
 0.8.0
 -----
 
