@@ -64,6 +64,7 @@ def test_canonical_published_routes(version, label):
         ("0.8.0rc3", "1.5.0rc2"),
         ("0.8.0rc4", "1.5.0rc3"),
         ("0.8.0", "1.5.0"),
+        ("0.8.1", "1.5.1"),
     ],
 )
 def test_candidate_core_pairs_preserve_published_rc1(nmr, core):
@@ -111,7 +112,7 @@ def test_candidate_metadata_and_ci_are_consistent():
     recipe = yaml.safe_load((ROOT / "recipe.yaml").read_text())
     assert "version" in project["project"]["dynamic"]
     assert "version" not in project["project"]
-    assert recipe["context"]["version"] == "0.8.0"
+    assert recipe["context"]["version"] == "0.8.1"
     assert "spectrochempy>=1.1.0,<2" in project["project"]["dependencies"]
     ci = yaml.safe_load((ROOT / ".github/workflows/test.yml").read_text())
     candidate = ci["jobs"]["candidate-core"]
@@ -119,6 +120,7 @@ def test_candidate_metadata_and_ci_are_consistent():
         "1.5.0rc1",
         "1.5.0rc2",
         "1.5.0rc3",
+        "1.5.1",
     ]
     commands = "\n".join(step.get("run", "") for step in candidate["steps"])
     assert '"spectrochempy==${{ matrix.core-version }}" dist/*.whl' in commands

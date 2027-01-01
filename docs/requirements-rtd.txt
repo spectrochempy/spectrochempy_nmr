@@ -1,5 +1,5 @@
 # Published runtime versions used to build the release documentation.
 # The NMR checkout is installed separately by .readthedocs.yaml.
 -r requirements-docs.txt
-spectrochempy==1.5.0
+spectrochempy==1.5.1
 nmrglue-ng @ https://files.pythonhosted.org/packages/f6/12/dd21ef3e744128d17759eaaf00b6103571f0084552d12d2b4906c0524b7f/nmrglue_ng-1.6.3-py3-none-any.whl#sha256=7c0d7aa42ee2186fed42e01519c09aa1fbc8784c4cb3e7c4abaf0e7e6530462f

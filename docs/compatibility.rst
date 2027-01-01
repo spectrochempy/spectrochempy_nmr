@@ -1,7 +1,7 @@
 Compatibility and scope
 =======================
 
-The 0.8.0 release documentation uses SpectroChemPy 1.5.0 and
+The 0.8.1 release documentation uses SpectroChemPy 1.5.1 and
 nmrglue-ng 1.6.3. The new Python PULSAR fitting interface requires the Core
 1.5 API. Existing plugin workflows retain their previous minimum Core
 requirements. The earlier NMR 0.7.0 documentation keeps its own Core 1.4.0 runtime.

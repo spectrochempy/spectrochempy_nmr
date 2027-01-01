@@ -69,7 +69,7 @@ core_docs_url = os.environ.get(
     (
         "https://www.spectrochempy.fr/prerelease/"
         if _prerelease_build
-        else "https://www.spectrochempy.fr/1.5.0/"
+        else "https://www.spectrochempy.fr/1.5.1/"
         if _tagged_release or _stable_build
         else "https://www.spectrochempy.fr/latest/"
     ),

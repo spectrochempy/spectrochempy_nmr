@@ -25,7 +25,7 @@ for installation, readers, processing and supported acquisition profiles.
 Install SpectroChemPy and the NMR plugin:
 
 ```bash
-python -m pip install "spectrochempy[nmr]==1.5.0" "spectrochempy-nmr==0.8.0"
+python -m pip install "spectrochempy[nmr]==1.5.1" "spectrochempy-nmr==0.8.1"
 ```
 
 The plugin installs `nmrglue-ng`. If you use the original `nmrglue`, install

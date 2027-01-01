@@ -1,6 +1,6 @@
 context:
   name: spectrochempy-nmr
-  version: "0.8.0"
+  version: "0.8.1"
 
 package:
   name: "${{ name }}"

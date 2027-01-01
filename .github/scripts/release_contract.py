@@ -29,6 +29,8 @@ def describe(version):
             if version in {"0.8.0rc2", "0.8.0rc3"}
             else "1.5.0rc3"
             if candidate
+            else "1.5.1"
+            if version == "0.8.1"
             else "1.5.0"
         ),
         "conda_channels": (

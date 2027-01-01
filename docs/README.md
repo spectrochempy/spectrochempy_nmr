@@ -41,12 +41,12 @@ python -m sphinx -W --keep-going -b html docs docs/_build/html
 Replace ``<compatible-core-version>`` with the deployed core documentation
 version selected for that release; final-release mode refuses moving
 documentation aliases. Final NMR release tags default to the versioned
-core 1.5.0 documentation. Activate and
+core 1.5.1 documentation. Activate and
 build that core tag on Read the Docs before publishing the tagged NMR docs.
 
 ## Opt-in prerelease documentation
 
-NMR 0.8.0 release documentation uses Core 1.5.0, pinned in
+NMR 0.8.1 release documentation uses Core 1.5.1, pinned in
 `requirements-rtd.txt`. Older stable documentation keeps its own release
 requirements; the global minimum Core requirement remains unchanged.
 

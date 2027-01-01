@@ -571,7 +571,9 @@ def _execute_xfb(source, data, plan):
     rr[cy, cx] = (rr[cy - 1, cx] + rr[cy + 1, cx]) / 2
     if not np.isfinite(spectrum).all():
         raise ValueError("TopSpin XFB replay produced nonfinite spectral values")
-    result = source.copy()
+    # QF magnitude spectra need a real template even when the FID has an
+    # explicit complex dtype.
+    result = source.real if qf else source.copy()
     result.delete_coordset()
     result.data = spectrum
     coords = {

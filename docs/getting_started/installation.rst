@@ -20,20 +20,20 @@ Open the terminal for the environment you prepared using the Core guide.
 The following command goes in that terminal, not in a notebook.
 
 Use the command matching the tool you used in the Core guide. These commands
-install the stable pair, SpectroChemPy 1.5.0 and NMR 0.8.0.
+install the stable pair, SpectroChemPy 1.5.1 and NMR 0.8.1.
 For older releases, see :doc:`/compatibility`.
 
 **If you used uv:**
 
 .. code-block:: console
 
-   uv pip install "spectrochempy[nmr]==1.5.0" "spectrochempy-nmr==0.8.0"
+   uv pip install "spectrochempy[nmr]==1.5.1" "spectrochempy-nmr==0.8.1"
 
 **If you used pip:**
 
 .. code-block:: console
 
-   python -m pip install "spectrochempy[nmr]==1.5.0" "spectrochempy-nmr==0.8.0"
+   python -m pip install "spectrochempy[nmr]==1.5.1" "spectrochempy-nmr==0.8.1"
 
 **If you used conda / mamba:** follow the `Core instructions for installing
 the NMR plugin with conda / mamba
