@@ -18,6 +18,7 @@ Unreleased
 * Keep QF magnitude spectra real during TopSpin XFB replay, including when
   the source FID has an explicit complex data type. This preserves the
   number of spectral points with SpectroChemPy 1.5.1.
+  (`#236 <https://github.com/spectrochempy/spectrochempy_nmr/pull/236>`_)
 
 0.8.0
 -----
