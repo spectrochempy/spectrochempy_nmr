@@ -13,7 +13,7 @@ PROJECT = DOCS.parent
 sys.path.insert(0, str(PROJECT / "src"))
 
 project = "SpectroChemPy NMR"
-copyright = "2014-2026, Laboratoire Catalyse et Spectrochimie (LCS)"
+copyright = "2014-2027, Laboratoire Catalyse et Spectrochimie (LCS)"
 
 import spectrochempy  # noqa: E402
 import spectrochempy_nmr  # noqa: E402
