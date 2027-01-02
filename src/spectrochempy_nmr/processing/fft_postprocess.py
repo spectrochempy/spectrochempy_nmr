@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from numbers import Real
 
 import numpy as np
 
@@ -22,16 +23,45 @@ def _meta_dim_index(new, dim):
     return axis
 
 
+def _install_legacy_fft_spacing():
+    """Supply the nominal step of generated FFT grids on older Core."""
+    original = Coord.spacing
+    if hasattr(Coord, "_remember_uniform_grid") or original.fget.__module__ == __name__:
+        return
+
+    @original.getter
+    def spacing(coord):
+        measured = original.fget(coord)
+        step = coord.meta.get("nmr_fft_step_hz")
+        if (
+            isinstance(step, Real)
+            and np.isfinite(step)
+            and step < 0
+            and coord.units == ur.Hz
+            and coord.linear
+            and coord.size > 1
+            and measured is not None
+            and np.ndim(measured.magnitude)
+        ):
+            # Use the same stored values as the original spacing property.
+            # Coord.data can round a separate display view on older Core.
+            values = coord._data
+            intervals = np.diff(values)
+            roundoff = 4 * np.spacing(np.max(np.abs(values)))
+            if np.all(intervals < 0) and np.allclose(
+                intervals, step, rtol=0, atol=roundoff
+            ):
+                return step * ur.Hz
+        return measured
+
+    Coord.spacing = spacing
+
+
 def _descending_fft_hz_coord(size, width, center):
     bins = descending_fft_grid(size, width, center)
     coord = Coord(bins, units="Hz", rounding=False, sigdigits=15)
-    if coord.linear and np.ndim(coord.spacing.magnitude):
-        # Older Core rounds each interval separately before the IFFT hook.
-        # A step at a rounding midpoint can be reported as two spacings.
-        # Move it by coordinate roundoff only. The IFFT hook uses the
-        # original acquisition width to reconstruct the time grid.
-        step_adjustment = 2 * np.spacing(np.max(np.abs(bins)))
-        coord.data = descending_fft_grid(size, width + size * step_adjustment, center)
+    if not hasattr(Coord, "_remember_uniform_grid"):
+        coord.meta["nmr_fft_step_hz"] = -width / size
     return coord
 
 

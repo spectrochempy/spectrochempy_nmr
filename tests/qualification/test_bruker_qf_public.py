@@ -15,7 +15,9 @@ from spectrochempy_nmr.experiment import Experiment
 
 
 @pytest.mark.parametrize("center_hz", [0.0, 3_145_728.0])
-def test_synthetic_native_fft_round_trip_at_spacing_rounding_boundary(center_hz):
+def test_synthetic_native_fft_round_trip_at_spacing_rounding_boundary(
+    center_hz, tmp_path
+):
     size = 8
     width = 9.876
     time = np.arange(size) / width
@@ -37,12 +39,25 @@ def test_synthetic_native_fft_round_trip_at_spacing_rounding_boundary(center_hz)
     np.testing.assert_allclose(
         spectrum.x.data, expected, rtol=0, atol=(size + 8) * coordinate_ulp
     )
+    unshifted = scp.Coord(
+        center_hz + (size // 2 - np.arange(size)) * (width / size),
+        units="Hz",
+        rounding=False,
+        sigdigits=15,
+    )
+    expected_grid = scp.NDDataset(np.zeros(size), coordset=[unshifted])
+    np.testing.assert_array_equal(spectrum.x.data, expected_grid.x.data)
     assert spectrum.x.data[size // 2] == pytest.approx(
         center_hz, abs=max(1e-12, 2 * coordinate_ulp), rel=0
     )
     inverse = spectrum.ifft()
     np.testing.assert_allclose(inverse.x.to("s").data, time, rtol=0, atol=1e-12)
     np.testing.assert_allclose(inverse.data, dataset.data, rtol=0, atol=1e-12)
+    target = tmp_path / "fft-grid.scp"
+    spectrum.write(target, confirm=False)
+    restored = scp.read(target)
+    np.testing.assert_array_equal(restored.x.data, spectrum.x.data)
+    np.testing.assert_allclose(restored.ifft().x.to("s").data, time, rtol=0, atol=1e-12)
 
 
 def _check_route(path, monkeypatch, dc, filtered, *, saved_legacy=None):

@@ -678,9 +678,11 @@ class NMRPlugin(SpectroChemPyPlugin):
         """Register handler overrides for core extension points."""
         from .import_identity import _measurement_identity
         from .processing.fft_encodings import _fft_encoding_handler  # noqa: PLC0415
+        from .processing.fft_postprocess import _install_legacy_fft_spacing
         from .processing.fft_postprocess import _fft_postprocess_result  # noqa: PLC0415
         from .processing.fft_validation import _fft_validate_input  # noqa: PLC0415
 
+        _install_legacy_fft_spacing()
         return {
             "coord.reversed": _nmr_coord_reversed,
             "concatenate.extract_metadata": _nmr_concat_extract_metadata,
