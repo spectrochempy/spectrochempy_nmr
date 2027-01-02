@@ -14,7 +14,8 @@ import spectrochempy as scp
 from spectrochempy_nmr.experiment import Experiment
 
 
-def test_synthetic_native_fft_round_trip_at_spacing_rounding_boundary():
+@pytest.mark.parametrize("center_hz", [0.0, 3_145_728.0])
+def test_synthetic_native_fft_round_trip_at_spacing_rounding_boundary(center_hz):
     size = 8
     width = 9.876
     time = np.arange(size) / width
@@ -23,7 +24,7 @@ def test_synthetic_native_fft_round_trip_at_spacing_rounding_boundary():
         coordset=[scp.Coord(time, units="s", rounding=False, sigdigits=15)],
     )
     frequency = 125 * scp.ur.MHz
-    dataset.meta.sfo1 = [frequency]
+    dataset.meta.sfo1 = [(125e6 + center_hz) * scp.ur.Hz]
     dataset.meta.sf = [frequency]
     dataset.meta.bf1 = [frequency]
     dataset.meta.sw_h = [width * scp.ur.Hz]
@@ -31,8 +32,14 @@ def test_synthetic_native_fft_round_trip_at_spacing_rounding_boundary():
     dataset.meta.isfreq = [False]
 
     spectrum = dataset.fft(ppm=False)
-    expected = -np.fft.fftshift(np.fft.fftfreq(size, d=1 / width))
-    np.testing.assert_allclose(spectrum.x.data, expected, rtol=0, atol=1e-12)
+    expected = center_hz - np.fft.fftshift(np.fft.fftfreq(size, d=1 / width))
+    coordinate_ulp = np.spacing(np.max(np.abs(expected)))
+    np.testing.assert_allclose(
+        spectrum.x.data, expected, rtol=0, atol=(size + 8) * coordinate_ulp
+    )
+    assert spectrum.x.data[size // 2] == pytest.approx(
+        center_hz, abs=max(1e-12, 2 * coordinate_ulp), rel=0
+    )
     inverse = spectrum.ifft()
     np.testing.assert_allclose(inverse.x.to("s").data, time, rtol=0, atol=1e-12)
     np.testing.assert_allclose(inverse.data, dataset.data, rtol=0, atol=1e-12)

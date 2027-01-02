@@ -31,10 +31,7 @@ def _descending_fft_hz_coord(size, width, center):
         # Move it by coordinate roundoff only. The IFFT hook uses the
         # original acquisition width to reconstruct the time grid.
         step_adjustment = 2 * np.spacing(np.max(np.abs(bins)))
-        if step_adjustment <= (width / size) * 1e-10:
-            coord.data = descending_fft_grid(
-                size, width + size * step_adjustment, center
-            )
+        coord.data = descending_fft_grid(size, width + size * step_adjustment, center)
     return coord
 
 
