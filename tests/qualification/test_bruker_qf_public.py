@@ -14,6 +14,30 @@ import spectrochempy as scp
 from spectrochempy_nmr.experiment import Experiment
 
 
+def test_synthetic_native_fft_round_trip_at_spacing_rounding_boundary():
+    size = 8
+    width = 9.876
+    time = np.arange(size) / width
+    dataset = scp.NDDataset(
+        np.exp(2j * np.pi * np.arange(size) / size),
+        coordset=[scp.Coord(time, units="s", rounding=False, sigdigits=15)],
+    )
+    frequency = 125 * scp.ur.MHz
+    dataset.meta.sfo1 = [frequency]
+    dataset.meta.sf = [frequency]
+    dataset.meta.bf1 = [frequency]
+    dataset.meta.sw_h = [width * scp.ur.Hz]
+    dataset.meta.td = [size]
+    dataset.meta.isfreq = [False]
+
+    spectrum = dataset.fft(ppm=False)
+    expected = -np.fft.fftshift(np.fft.fftfreq(size, d=1 / width))
+    np.testing.assert_allclose(spectrum.x.data, expected, rtol=0, atol=1e-12)
+    inverse = spectrum.ifft()
+    np.testing.assert_allclose(inverse.x.to("s").data, time, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(inverse.data, dataset.data, rtol=0, atol=1e-12)
+
+
 def _check_route(path, monkeypatch, dc, filtered, *, saved_legacy=None):
     normalizer = getattr(ng.interop, "normalize_bruker_ser_qf", None)
     if (

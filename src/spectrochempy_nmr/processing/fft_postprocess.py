@@ -22,6 +22,22 @@ def _meta_dim_index(new, dim):
     return axis
 
 
+def _descending_fft_hz_coord(size, width, center):
+    bins = descending_fft_grid(size, width, center)
+    coord = Coord(bins, units="Hz", rounding=False, sigdigits=15)
+    if coord.linear and np.ndim(coord.spacing.magnitude):
+        # Older Core rounds each interval separately before the IFFT hook.
+        # A step at a rounding midpoint can be reported as two spacings.
+        # Move it by coordinate roundoff only. The IFFT hook uses the
+        # original acquisition width to reconstruct the time grid.
+        step_adjustment = 2 * np.spacing(np.max(np.abs(bins)))
+        if step_adjustment <= (width / size) * 1e-10:
+            coord.data = descending_fft_grid(
+                size, width + size * step_adjustment, center
+            )
+    return coord
+
+
 def _apply_interop_fft_presentation(dataset, dim, *, ppm, physical, acquisition=None):
     if acquisition is None:
         acquisition = dataset.meta.get("acquisition", {})
@@ -63,19 +79,7 @@ def _apply_interop_fft_presentation(dataset, dim, *, ppm, physical, acquisition=
         if not np.isclose(measured_width, acquisition_width, rtol=1e-3, atol=0):
             return
     # The provider descriptor supplies the calibration for the new FFT grid.
-    bins = descending_fft_grid(size, width, center)
-    coord = Coord(
-        bins,
-        units="Hz",
-        rounding=False,
-        sigdigits=15,
-    )
-    if coord.linear and np.ndim(coord.spacing.magnitude):
-        # Older Core versions round each interval separately. At a rounding
-        # midpoint, equivalent intervals can fall on opposite sides and IFFT
-        # receives several spacings. Move the step by coordinate roundoff.
-        step_adjustment = 2 * np.spacing(np.max(np.abs(bins)))
-        coord.data = descending_fft_grid(size, width + size * step_adjustment, center)
+    coord = _descending_fft_hz_coord(size, width, center)
     coord.name = dim
     coord.show_datapoints = False
     coord.meta["acquisition_frequency"] = frequency * ur.MHz
@@ -262,6 +266,8 @@ def _fft_postprocess_result(new, dim=-1, inv=False, **kwargs):
                         np.arange(new.shape[0]) * (1e6 / width),
                         units="us",
                         title="time",
+                        rounding=False,
+                        sigdigits=15,
                     )
         finally:
             new.meta.readonly = readonly
@@ -371,11 +377,7 @@ def _fft_postprocess_result(new, dim=-1, inv=False, **kwargs):
 
     if not inv:
         # time → frequency
-        newcoord = Coord(
-            descending_fft_grid(size, sw, sfo1 - sf).to("Hz"),
-            rounding=False,
-            sigdigits=15,
-        )
+        newcoord = _descending_fft_hz_coord(size, sw.to("Hz").m, (sfo1 - sf).to("Hz").m)
         newcoord.show_datapoints = False
         newcoord.name = x.name
         newcoord.title = f"${nucleus}$ frequency"
@@ -394,10 +396,9 @@ def _fft_postprocess_result(new, dim=-1, inv=False, **kwargs):
         # Replace the generic core-created coordinate with a proper NMR time axis.
         deltat = (1.0 / sw.to("Hz")).to("us")
 
-        newcoord = Coord.arange(size) * deltat
+        newcoord = Coord(np.arange(size) * deltat, rounding=False, sigdigits=15)
         newcoord.name = x.name
         newcoord.title = "time"
-        newcoord.ito("us")
         new.coordset[dim] = newcoord
 
     if getattr(new.meta, "isfreq", None) is not None:
