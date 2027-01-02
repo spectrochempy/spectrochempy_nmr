@@ -63,12 +63,19 @@ def _apply_interop_fft_presentation(dataset, dim, *, ppm, physical, acquisition=
         if not np.isclose(measured_width, acquisition_width, rtol=1e-3, atol=0):
             return
     # The provider descriptor supplies the calibration for the new FFT grid.
+    bins = descending_fft_grid(size, width, center)
     coord = Coord(
-        descending_fft_grid(size, width, center),
+        bins,
         units="Hz",
         rounding=False,
         sigdigits=15,
     )
+    if coord.linear and np.ndim(coord.spacing.magnitude):
+        # Older Core versions round each interval separately. At a rounding
+        # midpoint, equivalent intervals can fall on opposite sides and IFFT
+        # receives several spacings. Move the step by coordinate roundoff.
+        step_adjustment = 2 * np.spacing(np.max(np.abs(bins)))
+        coord.data = descending_fft_grid(size, width + size * step_adjustment, center)
     coord.name = dim
     coord.show_datapoints = False
     coord.meta["acquisition_frequency"] = frequency * ur.MHz
