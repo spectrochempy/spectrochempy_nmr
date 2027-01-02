@@ -141,7 +141,8 @@ def test_direct_fft_uses_sample_spacing_after_decimation(display):
             "spectral_width_hz": 2100.0,
             "reference_frequency_mhz": 125.0,
         }
-        np.testing.assert_allclose(source.fft(ppm=False).x.data[[0, -1]], [1050, -1050])
+        bins = np.fft.fftshift(np.fft.fftfreq(source.size, d=1 / 2100))
+        np.testing.assert_allclose(source.fft(ppm=False).x.data, -bins, atol=1e-10)
     source = source[::2]
     spectrum = source.fft()
 

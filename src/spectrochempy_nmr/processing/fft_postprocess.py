@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from numbers import Real
 
 import numpy as np
 
 from spectrochempy.core.dataset.coord import Coord  # noqa: PLC0415
 from spectrochempy.core.units import ur
 
+from ._fft_grid import descending_fft_grid
 from .fft_validation import _positive_scalar
 
 
@@ -19,6 +21,48 @@ def _meta_dim_index(new, dim):
         return new.dims.index(dim)
     axis, _ = new.get_axis(dim, negative_axis=False)
     return axis
+
+
+def _install_legacy_fft_spacing():
+    """Supply the nominal step of generated FFT grids on older Core."""
+    original = Coord.spacing
+    if hasattr(Coord, "_remember_uniform_grid") or original.fget.__module__ == __name__:
+        return
+
+    @original.getter
+    def spacing(coord):
+        measured = original.fget(coord)
+        step = coord.meta.get("nmr_fft_step_hz")
+        if (
+            isinstance(step, Real)
+            and np.isfinite(step)
+            and step < 0
+            and coord.units == ur.Hz
+            and coord.linear
+            and coord.size > 1
+            and measured is not None
+            and np.ndim(measured.magnitude)
+        ):
+            # Use the same stored values as the original spacing property.
+            # Coord.data can round a separate display view on older Core.
+            values = coord._data
+            intervals = np.diff(values)
+            roundoff = 4 * np.spacing(np.max(np.abs(values)))
+            if np.all(intervals < 0) and np.allclose(
+                intervals, step, rtol=0, atol=roundoff
+            ):
+                return step * ur.Hz
+        return measured
+
+    Coord.spacing = spacing
+
+
+def _descending_fft_hz_coord(size, width, center):
+    bins = descending_fft_grid(size, width, center)
+    coord = Coord(bins, units="Hz", rounding=False, sigdigits=15)
+    if not hasattr(Coord, "_remember_uniform_grid"):
+        coord.meta["nmr_fft_step_hz"] = -width / size
+    return coord
 
 
 def _apply_interop_fft_presentation(dataset, dim, *, ppm, physical, acquisition=None):
@@ -61,16 +105,8 @@ def _apply_interop_fft_presentation(dataset, dim, *, ppm, physical, acquisition=
         measured_width = np.ptp(axis.data) * size / (size - 1)
         if not np.isclose(measured_width, acquisition_width, rtol=1e-3, atol=0):
             return
-    step = -width / max(size - 1, 1)
-    if "physical_axis" in acquisition:
-        coord = Coord(
-            center + width / 2 + np.arange(size) * step,
-            units="Hz",
-            rounding=False,
-            sigdigits=15,
-        )
-    else:
-        coord = Coord.arange(size) * (step * ur.Hz) + (center + width / 2) * ur.Hz
+    # The provider descriptor supplies the calibration for the new FFT grid.
+    coord = _descending_fft_hz_coord(size, width, center)
     coord.name = dim
     coord.show_datapoints = False
     coord.meta["acquisition_frequency"] = frequency * ur.MHz
@@ -112,9 +148,8 @@ def _topspin_xf2_reference(dataset):
 
 def _topspin_xf2_axis(dataset, size):
     sw, sf, carrier = _topspin_xf2_reference(dataset)
-    centered_hz = (np.arange(size) - size // 2) * sw / size
     axis = Coord(
-        (carrier - sf) * 1e6 / sf - centered_hz / sf,
+        descending_fft_grid(size, sw / sf, (carrier - sf) * 1e6 / sf),
         units="ppm",
         title="F2 chemical shift",
         rounding=False,
@@ -258,6 +293,8 @@ def _fft_postprocess_result(new, dim=-1, inv=False, **kwargs):
                         np.arange(new.shape[0]) * (1e6 / width),
                         units="us",
                         title="time",
+                        rounding=False,
+                        sigdigits=15,
                     )
         finally:
             new.meta.readonly = readonly
@@ -367,16 +404,10 @@ def _fft_postprocess_result(new, dim=-1, inv=False, **kwargs):
 
     if not inv:
         # time → frequency
-        sizem = max(size - 1, 1)
-        deltaf = -sw / sizem
-        first = sfo1 - sf - deltaf * sizem / 2.0
-
-        newcoord = Coord.arange(size) * deltaf + first
+        newcoord = _descending_fft_hz_coord(size, sw.to("Hz").m, (sfo1 - sf).to("Hz").m)
         newcoord.show_datapoints = False
         newcoord.name = x.name
         newcoord.title = f"${nucleus}$ frequency"
-        newcoord.ito("Hz")
-
         # Store acquisition frequency for ppm conversion context
         if _positive_scalar(bf1):
             newcoord.meta["acquisition_frequency"] = bf1
@@ -392,10 +423,9 @@ def _fft_postprocess_result(new, dim=-1, inv=False, **kwargs):
         # Replace the generic core-created coordinate with a proper NMR time axis.
         deltat = (1.0 / sw.to("Hz")).to("us")
 
-        newcoord = Coord.arange(size) * deltat
+        newcoord = Coord(np.arange(size) * deltat, rounding=False, sigdigits=15)
         newcoord.name = x.name
         newcoord.title = "time"
-        newcoord.ito("us")
         new.coordset[dim] = newcoord
 
     if getattr(new.meta, "isfreq", None) is not None:

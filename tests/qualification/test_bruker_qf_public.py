@@ -14,6 +14,52 @@ import spectrochempy as scp
 from spectrochempy_nmr.experiment import Experiment
 
 
+@pytest.mark.parametrize("center_hz", [0.0, 3_145_728.0])
+def test_synthetic_native_fft_round_trip_at_spacing_rounding_boundary(
+    center_hz, tmp_path
+):
+    size = 8
+    width = 9.876
+    time = np.arange(size) / width
+    dataset = scp.NDDataset(
+        np.exp(2j * np.pi * np.arange(size) / size),
+        coordset=[scp.Coord(time, units="s", rounding=False, sigdigits=15)],
+    )
+    frequency = 125 * scp.ur.MHz
+    dataset.meta.sfo1 = [(125e6 + center_hz) * scp.ur.Hz]
+    dataset.meta.sf = [frequency]
+    dataset.meta.bf1 = [frequency]
+    dataset.meta.sw_h = [width * scp.ur.Hz]
+    dataset.meta.td = [size]
+    dataset.meta.isfreq = [False]
+
+    spectrum = dataset.fft(ppm=False)
+    expected = center_hz - np.fft.fftshift(np.fft.fftfreq(size, d=1 / width))
+    coordinate_ulp = np.spacing(np.max(np.abs(expected)))
+    np.testing.assert_allclose(
+        spectrum.x.data, expected, rtol=0, atol=(size + 8) * coordinate_ulp
+    )
+    unshifted = scp.Coord(
+        center_hz + (size // 2 - np.arange(size)) * (width / size),
+        units="Hz",
+        rounding=False,
+        sigdigits=15,
+    )
+    expected_grid = scp.NDDataset(np.zeros(size), coordset=[unshifted])
+    np.testing.assert_array_equal(spectrum.x.data, expected_grid.x.data)
+    assert spectrum.x.data[size // 2] == pytest.approx(
+        center_hz, abs=max(1e-12, 2 * coordinate_ulp), rel=0
+    )
+    inverse = spectrum.ifft()
+    np.testing.assert_allclose(inverse.x.to("s").data, time, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(inverse.data, dataset.data, rtol=0, atol=1e-12)
+    target = tmp_path / "fft-grid.scp"
+    spectrum.write(target, confirm=False)
+    restored = scp.read(target)
+    np.testing.assert_array_equal(restored.x.data, spectrum.x.data)
+    np.testing.assert_allclose(restored.ifft().x.to("s").data, time, rtol=0, atol=1e-12)
+
+
 def _check_route(path, monkeypatch, dc, filtered, *, saved_legacy=None):
     normalizer = getattr(ng.interop, "normalize_bruker_ser_qf", None)
     if (
@@ -71,6 +117,7 @@ def _check_route(path, monkeypatch, dc, filtered, *, saved_legacy=None):
     first_stage = actual.fft(dim="x", ppm=False)
     inverse = first_stage.ifft(dim="x")
     assert Experiment(inverse).domains == ("time", "time")
+    np.testing.assert_allclose(inverse.x.to("s").data, actual.x.to("s").data)
     if not actual.meta.phc0[1].magnitude and not actual.meta.phc1[1].magnitude:
         np.testing.assert_allclose(inverse.data, actual.data, rtol=2e-12, atol=1e-7)
     np.testing.assert_allclose(
@@ -85,6 +132,13 @@ def _check_route(path, monkeypatch, dc, filtered, *, saved_legacy=None):
         expected = expected.fft(dim=dimension)
         np.testing.assert_allclose(actual.data, expected.data, rtol=2e-12, atol=2e-6)
         assert actual.coordset[dimension].units == expected.coordset[dimension].units
+        axis = expected.dims.index(dimension)
+        coord = actual.coordset[dimension]
+        width = expected.meta.sw_h[axis].to("Hz").m
+        reference = expected.meta.bf1[axis].to("MHz").m
+        np.testing.assert_allclose(
+            np.diff(coord.data), -width / (reference * coord.size), atol=1e-10
+        )
         np.testing.assert_allclose(
             actual.coordset[dimension].data,
             expected.coordset[dimension].data,
