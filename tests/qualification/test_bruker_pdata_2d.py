@@ -177,9 +177,8 @@ def _check_public_reader(provider, path, proc_axis, monkeypatch, *, component="2
             else:
                 width = meta.sw_h[axis].to("Hz").m
                 center = (sfo - sf) * 1e6
-                grid = (
-                    np.linspace(center + width / 2, center - width / 2, got.size) / sfo
-                )
+                bins = np.fft.fftshift(np.fft.fftfreq(got.size, d=1 / width))
+                grid = (center - bins) / sfo
                 reference = sfo
             np.testing.assert_allclose(got.data, grid, rtol=0, atol=1e-8)
             assert got.meta.reference_frequency.to("MHz").m == reference

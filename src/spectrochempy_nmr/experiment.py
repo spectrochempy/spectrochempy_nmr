@@ -24,6 +24,8 @@ import numpy as np
 from spectrochempy.core.units import Quantity
 from spectrochempy.core.units import ur
 
+from .processing._fft_grid import descending_fft_grid
+
 if TYPE_CHECKING:
     from spectrochempy.core.dataset.nddataset import NDDataset
 
@@ -2211,7 +2213,7 @@ class Experiment:
             and self.source_kind == "fid"
             and sw_hz
             and sw_hz[0] is not None
-            and coord.size > 1
+            and coord.size
         ):
             raw_offset = self.dataset.meta.get("offset") or [None]
             offset_ppm = float(
@@ -2219,10 +2221,7 @@ class Experiment:
             )
 
             ppm_width = float(sw_hz[0]) / float(sfo[0])
-            sizem = max(coord.size - 1, 1)
-            delta_ppm = -ppm_width / sizem
-            first_ppm = offset_ppm - delta_ppm * sizem / 2.0
-            ppm_axis = np.arange(coord.size, dtype=float) * delta_ppm + first_ppm
+            ppm_axis = descending_fft_grid(coord.size, ppm_width, offset_ppm)
 
             from spectrochempy.core.dataset.coord import Coord  # noqa: PLC0415
 

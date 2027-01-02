@@ -35,6 +35,7 @@ from spectrochempy.utils._logging import warning_
 from spectrochempy.utils.exceptions import SpectroChemPyError
 from spectrochempy.utils.meta import Meta
 from spectrochempy_nmr import _check_nmrglue_installation
+from spectrochempy_nmr.processing._fft_grid import descending_fft_grid
 from spectrochempy_nmr.processing.fft_validation import _positive_scalar
 from spectrochempy_nmr.processing.fft_validation import _require_fft_prevalidation
 from spectrochempy_nmr.readers._channels import pad_channel_metadata
@@ -730,8 +731,8 @@ def read_topspin(*paths, **kwargs):
         supported (``STSR``/``STSI`` extraction triggers a warning and
         falls back to the acquisition-based axis).
 
-        The default (``False``) preserves the historical behaviour of
-        deriving axes from acquisition parameters (``SFO1``, ``SW``).  The
+        The default (``False``) derives axes from acquisition parameters
+        (``SFO1``, ``SW``) with the carrier at index ``SI // 2``. The
         two references can disagree when a spectrum was re-referenced
         during processing.  This option selects the axis parameter source;
         it does not replay or apply vendor processing.  Has no effect on
@@ -1878,7 +1879,7 @@ def _read_topspin(*args, **kwargs):
             offset_val = meta.get("offset", [None] * data.ndim)[axis]
             sf_val = meta.sf[axis]
 
-            if normalized_dataset is not None:
+            if normalized_dataset is not None and proc_axis:
                 coord = normalized_dataset.coordset[
                     ("y", "x")[axis] if parmode else "x"
                 ]
@@ -1892,13 +1893,18 @@ def _read_topspin(*args, **kwargs):
                 coordpoints = np.arange(size) * (-step / size) + float(offset_val)
                 coord = Coord(coordpoints, units="ppm")
             else:
-                sizem = max(size - 1, 1)
-                deltaf = -meta.sw_h[axis] / sizem
-                first = meta.sfo1[axis] - meta.sf[axis] - deltaf * sizem / 2.0
-                coordpoints = np.arange(size) * deltaf + first
-                coord = Coord(coordpoints)
-                coord.meta["acquisition_frequency"] = meta.sfo1[axis]
-                coord.ito("ppm")
+                sfo1 = meta.sfo1[axis]
+                center = sfo1 - meta.sf[axis]
+                coordpoints = descending_fft_grid(size, meta.sw_h[axis], center)
+                if normalized_dataset is not None:
+                    # Preserve the normalized reference metadata and data array.
+                    dim = ("y", "x")[axis] if parmode else "x"
+                    coord = normalized_dataset.coordset[dim]
+                    coord.data = coordpoints.to("Hz").m / sfo1.to("MHz").m
+                else:
+                    coord = Coord(coordpoints, rounding=False, sigdigits=15)
+                    coord.meta["acquisition_frequency"] = sfo1
+                    coord.ito("ppm")
 
             if normalized_dataset is None:
                 coord.meta["acquisition_frequency"] = meta.sfo1[axis]

@@ -10,6 +10,7 @@ import numpy as np
 from spectrochempy.core.dataset.coord import Coord  # noqa: PLC0415
 from spectrochempy.core.units import ur
 
+from ._fft_grid import descending_fft_grid
 from .fft_validation import _positive_scalar
 
 
@@ -61,16 +62,13 @@ def _apply_interop_fft_presentation(dataset, dim, *, ppm, physical, acquisition=
         measured_width = np.ptp(axis.data) * size / (size - 1)
         if not np.isclose(measured_width, acquisition_width, rtol=1e-3, atol=0):
             return
-    step = -width / max(size - 1, 1)
-    if "physical_axis" in acquisition:
-        coord = Coord(
-            center + width / 2 + np.arange(size) * step,
-            units="Hz",
-            rounding=False,
-            sigdigits=15,
-        )
-    else:
-        coord = Coord.arange(size) * (step * ur.Hz) + (center + width / 2) * ur.Hz
+    # The provider descriptor supplies the calibration for the new FFT grid.
+    coord = Coord(
+        descending_fft_grid(size, width, center),
+        units="Hz",
+        rounding=False,
+        sigdigits=15,
+    )
     coord.name = dim
     coord.show_datapoints = False
     coord.meta["acquisition_frequency"] = frequency * ur.MHz
@@ -112,9 +110,8 @@ def _topspin_xf2_reference(dataset):
 
 def _topspin_xf2_axis(dataset, size):
     sw, sf, carrier = _topspin_xf2_reference(dataset)
-    centered_hz = (np.arange(size) - size // 2) * sw / size
     axis = Coord(
-        (carrier - sf) * 1e6 / sf - centered_hz / sf,
+        descending_fft_grid(size, sw / sf, (carrier - sf) * 1e6 / sf),
         units="ppm",
         title="F2 chemical shift",
         rounding=False,
@@ -367,16 +364,14 @@ def _fft_postprocess_result(new, dim=-1, inv=False, **kwargs):
 
     if not inv:
         # time → frequency
-        sizem = max(size - 1, 1)
-        deltaf = -sw / sizem
-        first = sfo1 - sf - deltaf * sizem / 2.0
-
-        newcoord = Coord.arange(size) * deltaf + first
+        newcoord = Coord(
+            descending_fft_grid(size, sw, sfo1 - sf).to("Hz"),
+            rounding=False,
+            sigdigits=15,
+        )
         newcoord.show_datapoints = False
         newcoord.name = x.name
         newcoord.title = f"${nucleus}$ frequency"
-        newcoord.ito("Hz")
-
         # Store acquisition frequency for ppm conversion context
         if _positive_scalar(bf1):
             newcoord.meta["acquisition_frequency"] = bf1

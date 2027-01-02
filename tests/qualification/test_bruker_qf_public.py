@@ -71,6 +71,7 @@ def _check_route(path, monkeypatch, dc, filtered, *, saved_legacy=None):
     first_stage = actual.fft(dim="x", ppm=False)
     inverse = first_stage.ifft(dim="x")
     assert Experiment(inverse).domains == ("time", "time")
+    np.testing.assert_allclose(inverse.x.to("s").data, actual.x.to("s").data)
     if not actual.meta.phc0[1].magnitude and not actual.meta.phc1[1].magnitude:
         np.testing.assert_allclose(inverse.data, actual.data, rtol=2e-12, atol=1e-7)
     np.testing.assert_allclose(
@@ -85,6 +86,13 @@ def _check_route(path, monkeypatch, dc, filtered, *, saved_legacy=None):
         expected = expected.fft(dim=dimension)
         np.testing.assert_allclose(actual.data, expected.data, rtol=2e-12, atol=2e-6)
         assert actual.coordset[dimension].units == expected.coordset[dimension].units
+        axis = expected.dims.index(dimension)
+        coord = actual.coordset[dimension]
+        width = expected.meta.sw_h[axis].to("Hz").m
+        reference = expected.meta.bf1[axis].to("MHz").m
+        np.testing.assert_allclose(
+            np.diff(coord.data), -width / (reference * coord.size), atol=1e-10
+        )
         np.testing.assert_allclose(
             actual.coordset[dimension].data,
             expected.coordset[dimension].data,

@@ -847,32 +847,26 @@ class TestPublic1DMathConventions:
 
         np.testing.assert_allclose(direct.data, transposed.data, rtol=1e-13, atol=1e-13)
 
-    @pytest.mark.parametrize("size", [64, 128, 256])
-    def test_fft_axis_documents_n_minus_one_display_grid(self, size):
-        """The plugin axis spans SW over N-1 display intervals explicitly."""
+    @pytest.mark.parametrize("size", [64, 65, 128, 129])
+    def test_fft_axis_uses_centered_dft_bins_after_zero_fill(self, size):
         sw_hz = 6400.0
+        offset_ppm = 3.0
         dataset = _make_synthetic_vendor_fid(
             npts=32,
             sw_hz=sw_hz,
             obs_mhz=400.0,
-            freq_hz=500.0,
+            freq_hz=0.0,
+            offset_ppm=offset_ppm,
         )
         spectrum = Experiment(dataset).process(size=size)
         axis_hz = np.asarray(spectrum.x.to("Hz").data)
-
-        np.testing.assert_allclose(
-            np.diff(axis_hz),
-            -sw_hz / (size - 1),
-            rtol=0,
-            atol=1e-3,
+        expected = offset_ppm * 400.0 - np.fft.fftshift(
+            np.fft.fftfreq(size, d=1 / sw_hz)
         )
-        assert axis_hz[0] == pytest.approx(sw_hz / 2.0)
-        assert axis_hz[-1] == pytest.approx(-sw_hz / 2.0)
 
-        # NMRPipe's DFT-bin convention is retained as a separate documented
-        # reference; it is not forced to equal the endpoint-inclusive grid.
-        nmrpipe_bin_spacing = sw_hz / size
-        assert nmrpipe_bin_spacing != pytest.approx(sw_hz / (size - 1))
+        np.testing.assert_allclose(axis_hz, expected, rtol=0, atol=1e-8)
+        assert np.argmax(np.abs(spectrum.data)) == size // 2
+        assert spectrum.x.data[size // 2] == pytest.approx(offset_ppm)
 
     def test_positive_frequency_peak_appears_on_positive_ppm_side(self):
         ds = _make_synthetic_vendor_fid(freq_hz=500.0)
@@ -920,7 +914,7 @@ class TestPublic1DMathConventions:
         ds = _make_synthetic_vendor_fid(freq_hz=0.0, origin="jeol", offset_ppm=7.0)
         spectrum = Experiment(ds).process()
         axis = np.asarray(spectrum.x.data)
-        center_ppm = (float(axis[0]) + float(axis[-1])) / 2.0
+        center_ppm = float(axis[axis.size // 2])
 
         assert center_ppm == pytest.approx(7.0, abs=0.05)
 
@@ -946,7 +940,7 @@ class TestPublic1DRealAxisValidation:
         ).process()
         axis = np.asarray(spectrum.x.data)
         peak_idx = int(np.argmax(np.abs(np.asarray(spectrum.data))))
-        center_ppm = (float(axis[0]) + float(axis[-1])) / 2.0
+        center_ppm = float(axis[axis.size // 2])
 
         assert str(spectrum.x.units) == "ppm"
         assert center_ppm == pytest.approx(0.0, abs=0.05)
@@ -960,7 +954,7 @@ class TestPublic1DRealAxisValidation:
         fid = _read_or_skip(EXTRA_NMR / "jeol" / "1H.jdf")
         spectrum = Experiment(fid).process()
         axis = np.asarray(spectrum.x.data)
-        center_ppm = (float(axis[0]) + float(axis[-1])) / 2.0
+        center_ppm = float(axis[axis.size // 2])
 
         assert center_ppm == pytest.approx(float(fid.meta.offset[0]), abs=0.05)
 
@@ -972,7 +966,7 @@ class TestPublic1DRealAxisValidation:
         fid = _read_or_skip(EXTRA_NMR / "jeol" / "13C.jdf")
         spectrum = Experiment(fid).process()
         axis = np.asarray(spectrum.x.data)
-        center_ppm = (float(axis[0]) + float(axis[-1])) / 2.0
+        center_ppm = float(axis[axis.size // 2])
 
         assert center_ppm == pytest.approx(float(fid.meta.offset[0]), abs=0.05)
 
@@ -1004,6 +998,8 @@ class TestPublic1DRealAxisValidation:
         sf = _read_param(procs_dir / "procs", "SF")
         sw_p = _read_param(procs_dir / "procs", "SW_p")
         sfo1 = _read_param(acqus_file, "SFO1")
+        sw_ppm = _read_param(acqus_file, "SW")
+        sw_acq = sw_ppm * sfo1 if sw_ppm is not None and sfo1 is not None else None
         o1 = _read_param(acqus_file, "O1")
         bf1 = sfo1 - (o1 or 0.0) * 1e-6 if sfo1 is not None else None
 
@@ -1016,13 +1012,10 @@ class TestPublic1DRealAxisValidation:
         )
 
         # Verify the calculated axis independently against the expected FFT axis.
-        # The FFT post-processing builds: first = (sfo1-sf)*1e6 + sw_h/2 (Hz),
-        # step = -sw_h/(N-1) (Hz), then ppm = Hz / bf1.
-        if all(v is not None for v in (sfo1, sf, sw_p, bf1)):
-            sizem = max(n - 1, 1)
-            deltaf_hz = -sw_p / sizem
-            first_hz = (sfo1 - sf) * 1e6 - deltaf_hz * sizem / 2.0
-            expected_calc = (np.arange(n) * deltaf_hz + first_hz) / bf1
+        # The FFT bins are centered on (SFO1 - SF) in Hz, then divided by BF1.
+        if all(v is not None for v in (sfo1, sf, sw_acq, bf1)):
+            bins = np.fft.fftshift(np.fft.fftfreq(n, d=1 / sw_acq))
+            expected_calc = ((sfo1 - sf) * 1e6 - bins) / bf1
             actual_calc = np.asarray(spectrum.x.data, dtype=float)
             np.testing.assert_allclose(
                 actual_calc,
@@ -1034,22 +1027,14 @@ class TestPublic1DRealAxisValidation:
 
         # Linear correction from parameters only (no data fitting, no
         # measured endpoints).  The scale factor decomposes as:
-        #   scale = (N-1)/N * BF1/SF
-        #   (N-1)/N : point convention -- the procs axis has N points
-        #             spanning (N-1) steps; the FFT axis spans N steps.
-        #   BF1/SF  : Hz->ppm conversion -- the FFT post-processing divides
-        #             by BF1 (= SFO1 - O1*1e-6); the procs axis divides by
-        #             SF.  Note BF1/SF, not SFO1/SF.
+        # Both grids use SW/N with their own spectral widths. The FFT uses
+        # acquisition SW and BF1, while the processing axis uses SW_p and SF.
         # shift = ref_first - scale * calc_first, both from known parameters.
         ppm_scale = 1.0
         ppm_shift = 0.0
-        if all(v is not None for v in (offset, sf, sw_p, bf1)):
-            ppm_scale = (n - 1) * bf1 / (n * sf)
-            sizem = max(n - 1, 1)
-            deltaf_hz = -sw_p / sizem
-            first_hz = (sfo1 - sf) * 1e6 - deltaf_hz * sizem / 2.0
-            calc_first_ppm = first_hz / bf1
-            ppm_shift = offset - ppm_scale * calc_first_ppm
+        if all(v is not None for v in (offset, sfo1, sf, sw_acq, sw_p, bf1)):
+            ppm_scale = (sw_p / sw_acq) * (bf1 / sf)
+            ppm_shift = offset - ppm_scale * expected_calc[0]
 
         corrected = _topspin_1d_oracle_metrics(
             spectrum, ref, ppm_shift=ppm_shift, ppm_scale=ppm_scale

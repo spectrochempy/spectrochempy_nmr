@@ -7,6 +7,12 @@ distribution. The sections below describe changes in each plugin release.
 Unreleased
 ----------
 
+* Use ``SW / N`` for the frequency spacing of recalculated NMR FFT axes.
+  The carrier sits at bin ``N // 2`` on the descending axes. Reading a
+  processed TopSpin spectrum still allows selecting acquisition or saved
+  processing calibration. Reprocessing an acquisition can shift reported
+  peak positions relative to axes calculated by earlier releases.
+
 0.8.1
 -----
 

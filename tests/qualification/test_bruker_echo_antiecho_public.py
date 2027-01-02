@@ -94,14 +94,14 @@ def _check_route(path, monkeypatch, dc, filtered):
         assert tuple(actual.c.labels) == ("first", "second")
         np.testing.assert_allclose(actual.data, expected.data, rtol=2e-12, atol=2e-6)
         assert actual.coordset[dim].units == expected.coordset[dim].units == scp.ur.ppm
-        # Derive the unrounded grid from the historical acquisition metadata.
-        # Coord linearization in the legacy path can round the step itself.
+        # Derive the FFT bins independently from the acquisition metadata.
         axis = expected.dims.index(dim)
         meta = expected.meta
         center = (meta.sfo1[axis] - meta.sf[axis]).to("Hz").m
         width = meta.sw_h[axis].to("Hz").m
         reference = meta.bf1[axis].to("MHz").m
-        grid = np.linspace(center + width / 2, center - width / 2, actual.shape[axis])
+        bins = np.fft.fftshift(np.fft.fftfreq(actual.shape[axis], d=1 / width))
+        grid = center - bins
         np.testing.assert_allclose(
             actual.coordset[dim].data, grid / reference, rtol=0, atol=1e-8
         )
